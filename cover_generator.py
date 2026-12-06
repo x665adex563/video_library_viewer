@@ -71,6 +71,38 @@ def generate_video_cover(
     )
 
 
+def replace_video_cover(video_path, cover_path, timestamp, ffmpeg_exe):
+    if os.path.exists(ffmpeg_exe):
+        ffmpeg_cmd = ffmpeg_exe
+    else:
+        ffmpeg_cmd = "ffmpeg"
+
+    temp_cover_path = f"{cover_path}.tmp.jpg"
+
+    subprocess.run(
+        [
+            ffmpeg_cmd,
+            "-y",
+            "-ss",
+            str(timestamp),
+            "-i",
+            video_path,
+            "-frames:v",
+            "1",
+            "-vf",
+            f"scale={COVER_WIDTH}:{COVER_HEIGHT}:force_original_aspect_ratio=decrease,"
+            f"pad={COVER_WIDTH}:{COVER_HEIGHT}:(ow-iw)/2:(oh-ih)/2:black",
+            temp_cover_path,
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+        check=True,
+    )
+
+    os.replace(temp_cover_path, cover_path)
+
+
 def video_to_cover_path(video_path, cover_folder, source_root=None):
     video_name = os.path.basename(video_path)
 
