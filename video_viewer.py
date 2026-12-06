@@ -4,15 +4,22 @@ import os
 import webbrowser
 import re
 import subprocess
-from urllib.parse import quote
 import json
 from tkinter import Label, Button
 from tkinter import Toplevel
 from pathlib import Path
-from cover_generator import (
-    ensure_default_cover,
-    generate_video_cover,
-    video_to_cover_path,
+from cover_generator import video_to_cover_path
+
+from core.paths import (
+    relative_path,
+    folder_to_html_name,
+    video_to_html_name,
+)
+
+from core.video_pages import (
+    build_video_list,
+    build_video_page_html,
+    generate_video_page,
 )
 
 # --------------------
@@ -51,30 +58,6 @@ def get_all_videos(SOURCE_ROOT):
                 videos.append(os.path.join(root, f))
 
     return videos
-
-
-def relative_path(from_path, to_path):
-    from_path_abs = os.path.abspath(from_path)
-    to_path_abs = os.path.abspath(to_path)
-    from_drive = os.path.splitdrive(from_path_abs)[0].lower()
-    to_drive = os.path.splitdrive(to_path_abs)[0].lower()
-
-    if from_drive == to_drive:
-        rel = os.path.relpath(
-            to_path_abs, start=os.path.dirname(from_path_abs)
-        ).replace("\\", "/")
-        return quote(rel)
-    else:
-        return Path(to_path_abs).as_uri()  # 或 file:/// + quote(to_path_abs)
-
-
-def folder_to_html_name(SOURCE_ROOT, folder_path):
-    rel = os.path.relpath(folder_path, SOURCE_ROOT)
-    return os.path.join(rel, "index.html")
-
-
-def video_to_html_name(video_name):
-    return f"{video_name}.html"
 
 
 # --------------------
@@ -131,119 +114,8 @@ def find_chrome_path():
 
 
 # --------------------
-# 右側清單
-# --------------------
-def build_video_list(videos, html_folder, html_file):
-    video_list = []
-    for vid in videos:
-        vid_base = os.path.splitext(vid)[0]
-        vid_html = os.path.join(
-            os.path.dirname(html_file),
-            video_to_html_name(vid),
-        )
-        video_list.append(
-            {"name": vid_base, "html": relative_path(html_file, vid_html)}
-        )
-
-    return json.dumps(video_list, ensure_ascii=False)
-
-
-def build_video_page_html(
-    video_name,
-    video_base,
-    rel_video_path,
-    video_list_json,
-    back_link,
-):
-    template_path = Path(__file__).parent / "html_templates" / "video_page.html"
-
-    with open(template_path, "r", encoding="utf-8") as f:
-        html = f.read()
-
-    html = html.replace("{video_name}", video_name)
-    html = html.replace("{video_base}", video_base)
-    html = html.replace("{rel_video_path}", rel_video_path)
-    html = html.replace("__VIDEO_LIST_JSON__", video_list_json)
-    html = html.replace("{back_link}", back_link)
-
-    return html
-
-
-# --------------------
 # 影片播放頁
 # --------------------
-def generate_video_page(
-    video_path,
-    SOURCE_ROOT,
-    videos,
-    parent_html,
-    html_folder,
-    cover_folder,
-    total_videos,
-    processed_videos,
-    ffmpeg_exe,
-    cancel_state,
-    update_progress,
-):
-
-    video_name = os.path.basename(video_path)
-    video_base = os.path.splitext(video_name)[0]
-
-    relative_folder = os.path.relpath(
-        os.path.dirname(video_path),
-        SOURCE_ROOT,
-    )
-    html_file = os.path.join(
-        html_folder,
-        relative_folder,
-        video_to_html_name(video_name),
-    )
-    os.makedirs(os.path.dirname(html_file), exist_ok=True)
-
-    default_cover = ensure_default_cover(cover_folder)
-
-    # 封面路徑
-    cover_path = video_to_cover_path(
-        video_path,
-        cover_folder,
-        SOURCE_ROOT,
-    )
-
-    if cancel_state["requested"]:
-        # 不生成封面，改用預設封面
-        cover_path = default_cover
-    else:
-        # 生成封面
-        generate_video_cover(
-            video_path,
-            cover_path,
-            ffmpeg_exe,
-            cancel_state,
-        )
-
-    rel_video_path = relative_path(html_file, video_path)
-
-    video_list_json = build_video_list(videos, html_folder, html_file)
-
-    # ---------- 寫入 HTML ----------
-    html = build_video_page_html(
-        video_name,
-        video_base,
-        rel_video_path,
-        video_list_json,
-        relative_path(html_file, parent_html),
-    )
-
-    with open(html_file, "w", encoding="utf-8") as f:
-        f.write(html)
-
-    processed_videos += 1
-
-    update_progress(processed_videos, total_videos)
-
-    return html_file, cover_path, processed_videos
-
-
 def build_index_page_html(folder_name, video_search_data):
     template_path = Path(__file__).parent / "html_templates" / "index_page.html"
 
