@@ -271,6 +271,12 @@
         listDiv.appendChild(a);
       });
 
+      const currentVideoLink = listDiv.querySelector(".current-video");
+
+      if (currentVideoLink) {
+        listDiv.scrollTop = currentVideoLink.offsetTop;
+      }
+
       // 滑鼠靠右顯示
       document.addEventListener("mousemove", (e) => {
         listDiv.style.opacity = e.clientX > window.innerWidth * 0.88 ? 1 : 0;
