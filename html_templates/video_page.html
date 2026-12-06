@@ -318,9 +318,22 @@
           ? `${h}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`
           : `${m}:${s.toString().padStart(2, "0")}`;
       }
+
+      const savedVolume = localStorage.getItem("videoVolume");
+
+      if (savedVolume !== null) {
+        const volume = Number(savedVolume);
+
+        if (Number.isFinite(volume)) {
+          video.volume = Math.min(1, Math.max(0, volume));
+          volumeSlider.value = video.volume;
+        }
+      }
+
       function updateVolumeUI() {
         volumeSlider.value = video.volume;
         volumeIcon.textContent = video.volume === 0 ? "🔇" : "🔊";
+        localStorage.setItem("videoVolume", video.volume);
         showControls(500);
       }
 
