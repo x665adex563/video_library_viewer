@@ -2,40 +2,12 @@
 
 import os
 import webbrowser
-import re
 import subprocess
-from tkinter import Label, Button
-from tkinter import Toplevel
+from tkinter import Label, Button, Toplevel
 from pathlib import Path
-from cover_generator import video_to_cover_path
-
-from core.paths import (
-    relative_path,
-    folder_to_html_name,
-    video_to_html_name,
-)
-
-from core.video_pages import (
-    build_video_list,
-    build_video_page_html,
-    generate_video_page,
-)
-
-from core.search_pages import (
-    build_index_page_html,
-    build_video_search_data,
-    build_search_page_html,
-)
 
 from core.library_pages import (
     VIDEO_EXTENSIONS,
-    natural_sort_key,
-    get_videos,
-    get_subdirectories,
-    build_video_list_item,
-    build_folder_list_item,
-    build_chapter_page_html,
-    generate_chapter_html,
     generate_index_html,
 )
 
