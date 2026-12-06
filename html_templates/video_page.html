@@ -178,8 +178,12 @@
         opacity: 0.8;
       }
 
-      #video-list a:hover {
-        background: #4aa3ff;
+      #video-list a.current-video {
+        background: #292929;
+        border-left: 4px solid #4aa3ff;
+        border-radius: 6px;
+        padding-left: 8px;
+        opacity: 1;
       }
     </style>
   </head>
@@ -256,10 +260,14 @@
       });
 
       videoList.forEach((v) => {
-        if (v.name === currentVideo) return;
         const a = document.createElement("a");
         a.href = v.html;
         a.textContent = v.name;
+
+        if (v.name === currentVideo) {
+          a.classList.add("current-video");
+        }
+
         listDiv.appendChild(a);
       });
 
