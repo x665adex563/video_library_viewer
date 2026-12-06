@@ -271,6 +271,16 @@
         listDiv.appendChild(a);
       });
 
+      video.addEventListener("ended", () => {
+        const currentIndex = videoList.findIndex(
+          (v) => v.name === currentVideo,
+        );
+
+        if (currentIndex !== -1 && currentIndex < videoList.length - 1) {
+          window.location.href = videoList[currentIndex + 1].html;
+        }
+      });
+
       const currentVideoLink = listDiv.querySelector(".current-video");
 
       if (currentVideoLink) {
