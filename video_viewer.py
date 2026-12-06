@@ -4,7 +4,6 @@ import os
 import webbrowser
 import re
 import subprocess
-import json
 from tkinter import Label, Button
 from tkinter import Toplevel
 from pathlib import Path
@@ -20,6 +19,12 @@ from core.video_pages import (
     build_video_list,
     build_video_page_html,
     generate_video_page,
+)
+
+from core.search_pages import (
+    build_index_page_html,
+    build_video_search_data,
+    build_search_page_html,
 )
 
 # --------------------
@@ -116,74 +121,6 @@ def find_chrome_path():
 # --------------------
 # 影片播放頁
 # --------------------
-def build_index_page_html(folder_name, video_search_data):
-    template_path = Path(__file__).parent / "html_templates" / "index_page.html"
-
-    with open(template_path, "r", encoding="utf-8") as f:
-        html = f.read()
-
-    html = html.replace("{folder_name}", folder_name)
-    html = html.replace("{{ALL_VIDEOS}}", video_search_data)
-
-    return html
-
-
-def build_video_search_data(
-    videos,
-    html_folder,
-    cover_folder,
-    search_file,
-    SOURCE_ROOT,
-):
-    search_data = []
-
-    for video_path in videos:
-        video_name = os.path.basename(video_path)
-        relative_folder = os.path.relpath(
-            os.path.dirname(video_path),
-            SOURCE_ROOT,
-        )
-        video_page = os.path.join(
-            html_folder,
-            relative_folder,
-            video_to_html_name(video_name),
-        )
-        cover_path = video_to_cover_path(
-            video_path,
-            cover_folder,
-            SOURCE_ROOT,
-        )
-
-        search_data.append(
-            {
-                "name": os.path.splitext(video_name)[0],
-                "link": relative_path(search_file, video_page),
-                "thumb": relative_path(search_file, cover_path),
-            }
-        )
-
-    return json.dumps(search_data, ensure_ascii=False)
-
-
-def build_search_page_html(
-    title,
-    home_page,
-    all_videos,
-    results,
-):
-    template_path = Path(__file__).parent / "html_templates" / "search_page.html"
-
-    with open(template_path, "r", encoding="utf-8") as f:
-        html = f.read()
-
-    html = html.replace("{{TITLE}}", title)
-    html = html.replace("{{HOME_PAGE}}", home_page)
-    html = html.replace("{{ALL_VIDEOS}}", all_videos)
-    html = html.replace("{{RESULTS}}", results)
-
-    return html
-
-
 def build_video_list_item(html_file, page, cover_path, video_name):
     return f"""<li>
   <a href="{relative_path(html_file, page)}">
