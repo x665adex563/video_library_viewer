@@ -13,7 +13,14 @@ from core.paths import (
 )
 
 
-def build_video_list(videos, html_folder, html_file):
+def build_video_list(
+    videos,
+    html_folder,
+    html_file,
+    video_folder,
+    cover_folder,
+    source_root,
+):
     video_list = []
     for vid in videos:
         vid_base = os.path.splitext(vid)[0]
@@ -21,8 +28,18 @@ def build_video_list(videos, html_folder, html_file):
             os.path.dirname(html_file),
             video_to_html_name(vid),
         )
+        video_cover = video_to_cover_path(
+            os.path.join(video_folder, vid),
+            cover_folder,
+            source_root,
+        )
+
         video_list.append(
-            {"name": vid_base, "html": relative_path(html_file, vid_html)}
+            {
+                "name": vid_base,
+                "html": relative_path(html_file, vid_html),
+                "cover": relative_path(html_file, video_cover),
+            }
         )
 
     return json.dumps(video_list, ensure_ascii=False)
@@ -99,7 +116,14 @@ def generate_video_page(
 
     rel_video_path = relative_path(html_file, video_path)
 
-    video_list_json = build_video_list(videos, html_folder, html_file)
+    video_list_json = build_video_list(
+        videos,
+        html_folder,
+        html_file,
+        os.path.dirname(video_path),
+        cover_folder,
+        SOURCE_ROOT,
+    )
 
     # ---------- 寫入 HTML ----------
     html = build_video_page_html(

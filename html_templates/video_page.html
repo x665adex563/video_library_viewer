@@ -156,7 +156,8 @@
         position: fixed;
         top: 0;
         right: 0;
-        width: 12vw;
+        width: 18vw;
+        min-width: 260px;
         height: 100%;
         background: rgba(0, 0, 0, 0.5);
         overflow-y: auto;
@@ -170,9 +171,17 @@
       }
 
       #video-list a {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+        height: 80px;
+        box-sizing: border-box;
+        flex-shrink: 0;
+
         color: #fff;
         text-decoration: none;
-        padding: 6px 8px;
+        padding: 8px;
         border-radius: 4px;
         background: #222;
         opacity: 0.8;
@@ -184,6 +193,26 @@
         border-radius: 6px;
         padding-left: 8px;
         opacity: 1;
+      }
+
+      .video-thumb {
+        width: 112px;
+        height: 63px;
+        flex-shrink: 0;
+        object-fit: cover;
+        border-radius: 4px;
+        display: block;
+      }
+
+      .item-name {
+        flex: 1;
+        min-width: 0;
+        font-size: 18px;
+        line-height: 30px;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
       }
     </style>
   </head>
@@ -262,7 +291,18 @@
       videoList.forEach((v) => {
         const a = document.createElement("a");
         a.href = v.html;
-        a.textContent = v.name;
+
+        const img = document.createElement("img");
+        img.src = v.cover;
+        img.alt = v.name;
+        img.classList.add("video-thumb");
+
+        const name = document.createElement("div");
+        name.textContent = v.name;
+        name.classList.add("item-name");
+
+        a.appendChild(img);
+        a.appendChild(name);
 
         if (v.name === currentVideo) {
           a.classList.add("current-video");
@@ -289,14 +329,15 @@
 
       // 滑鼠靠右顯示
       document.addEventListener("mousemove", (e) => {
-        listDiv.style.opacity = e.clientX > window.innerWidth * 0.88 ? 1 : 0;
+        listDiv.style.opacity =
+          e.clientX >= listDiv.getBoundingClientRect().left ? 1 : 0;
       });
 
       // 滑鼠靠右顯示清單（全螢幕專用）
       document.addEventListener("mousemove", (e) => {
         if (!isFakeFullscreen) return; // 只在全螢幕
 
-        if (e.clientX > window.innerWidth * 0.88) {
+        if (e.clientX >= listDiv.getBoundingClientRect().left) {
           listDiv.style.opacity = "1";
           listDiv.style.pointerEvents = "auto"; // 可以點擊
         } else {
