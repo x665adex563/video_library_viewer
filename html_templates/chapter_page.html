@@ -1,211 +1,209 @@
-<!DOCTYPE html>
+<!doctype html>
 <html>
-<head>
-<meta charset="UTF-8">
-<title>{{TITLE}}</title>
-<style>
-body {
-    background: #000;
-    color: #fff;
-    font-family: sans-serif;
-}
+  <head>
+    <meta charset="UTF-8" />
+    <title>{{TITLE}}</title>
+    <style>
+      body {
+        background: #000;
+        color: #fff;
+        font-family: sans-serif;
+      }
 
-ul {
-    list-style: none;
-    padding: 20px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 15px;
-}
+      ul {
+        list-style: none;
+        padding: 20px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+      }
 
-li {
-    width: 240px;
-    background: #111;
-    border-radius: 8px;
-    overflow: hidden;
-    text-align: center;
-}
+      li {
+        width: 240px;
+        background: #111;
+        border-radius: 8px;
+        overflow: hidden;
+        text-align: center;
+      }
 
-.video-thumb {
-    width: 100%;
-    aspect-ratio: 16/9;
-    object-fit: cover;
-    background: #000;
-}
+      .video-thumb {
+        width: 100%;
+        aspect-ratio: 16/9;
+        object-fit: cover;
+        background: #000;
+      }
 
-.folder-thumb {
-    width: 100%;
-    aspect-ratio: 16/9;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 36px;
-    background: #111;
-    color: #fff;
-}
+      .folder-thumb {
+        width: 100%;
+        aspect-ratio: 16/9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 36px;
+        background: #111;
+        color: #fff;
+      }
 
-#search-container {
-    position: relative;
-    width: 280px;
-    margin: 100px auto 12px auto;
-}
+      #search-container {
+        position: relative;
+        width: 280px;
+        margin: 100px auto 12px auto;
+      }
 
-#search {
-    display: block;
-    width: 280px;
-    padding: 8px 12px;
-    background: #fff;
-    color: #000;
-    border-radius: 6px;
-    border: 1px solid #444;
-}
+      #search {
+        display: block;
+        width: 280px;
+        padding: 8px 12px;
+        background: #fff;
+        color: #000;
+        border-radius: 6px;
+        border: 1px solid #444;
+      }
 
-#search-suggestions {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    width: 100%;
-    max-height: 150px;
-    overflow-y: auto;
-    background: #222;
-    color: #fff;
-    z-index: 1000;
-}
+      #search-suggestions {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        width: 100%;
+        max-height: 150px;
+        overflow-y: auto;
+        background: #222;
+        color: #fff;
+        z-index: 1000;
+      }
 
-#search-suggestions div {
-    padding: 6px 10px;
-    cursor: pointer;
-}
+      #search-suggestions div {
+        padding: 6px 10px;
+        cursor: pointer;
+      }
 
-#search-suggestions div:hover {
-    background: #444;
-}
+      #search-suggestions div:hover {
+        background: #444;
+      }
 
-#back-to-top {
-    position: fixed;
-    bottom: 20px;
-    right: 20px;
-    width: 80px;
-    height: 80px;
-    background: #111;
-    color: #524d5e;
-    border: none;
-    border-radius: 12px;
-    font-size: 28px;
-}
+      #back-to-top {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        width: 80px;
+        height: 80px;
+        background: #111;
+        color: #524d5e;
+        border: none;
+        border-radius: 12px;
+        font-size: 28px;
+      }
 
-#back-to-top:hover {
-    background: rgba(255, 255, 255, 0.3);
-    color: rgba(0,0,0,0.35);
-    cursor: pointer;
-}
+      #back-to-top:hover {
+        background: rgba(255, 255, 255, 0.3);
+        color: rgba(0, 0, 0, 0.35);
+        cursor: pointer;
+      }
 
-.item-name {
-    margin: 6px 0;
-    font-size: 14px;
-    color: #fff;
-}
+      .item-name {
+        margin: 6px 0;
+        font-size: 14px;
+        color: #fff;
+      }
 
-#back {
-    position: fixed;
-    top: 20px;
-    left: 0;
-    width: 100%;
-    z-index: 1000;
-    text-align: center;
-}
+      #back {
+        position: fixed;
+        top: 20px;
+        left: 0;
+        width: 100%;
+        z-index: 1000;
+        text-align: center;
+      }
 
-#back a {
-    display: inline-block;
-    width: 100%;
-    padding: 20px 0;
-    background: #000;
-    color: #fff;
-    border-radius: 8px;
-    font-size: 20px;
-    opacity: 0.6;
-    text-decoration: none;
-}
-</style>
-</head>
-<body>
+      #back a {
+        display: inline-block;
+        width: 100%;
+        padding: 20px 0;
+        background: #000;
+        color: #fff;
+        border-radius: 8px;
+        font-size: 20px;
+        opacity: 0.6;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <button id="back-to-top">↑</button>
 
-<button id="back-to-top">↑</button>
+    <div id="back">
+      <a href="{{BACK_LINK}}">←</a>
+    </div>
 
-<div id="back">
-    <a href="javascript:history.back()">←</a>
-</div>
-
-<div id="search-container">
-    <input
+    <div id="search-container">
+      <input
         id="search"
         type="text"
         placeholder="搜尋影片"
         onkeydown="search(event)"
-    >
-    <div id="search-suggestions"></div>
-</div>
+      />
+      <div id="search-suggestions"></div>
+    </div>
 
-<script>
-const searchInput = document.getElementById("search");
-const suggestions = document.getElementById("search-suggestions");
-const backToTop = document.getElementById("back-to-top");
-const allVideos = {{ALL_VIDEOS}};
+    <script>
+      const searchInput = document.getElementById("search");
+      const suggestions = document.getElementById("search-suggestions");
+      const backToTop = document.getElementById("back-to-top");
+      const allVideos = {{ALL_VIDEOS}};
 
-searchInput.addEventListener("input", () => {
-    const value = searchInput.value.trim().toLowerCase();
+      searchInput.addEventListener("input", () => {
+          const value = searchInput.value.trim().toLowerCase();
 
-    suggestions.innerHTML = "";
+          suggestions.innerHTML = "";
 
-    if (!value) {
-        return;
-    }
+          if (!value) {
+              return;
+          }
 
-    const results = allVideos.filter(video =>
-        video.name.toLowerCase().includes(value)
-    );
+          const results = allVideos.filter(video =>
+              video.name.toLowerCase().includes(value)
+          );
 
-    for (const video of results) {
-        const div = document.createElement("div");
+          for (const video of results) {
+              const div = document.createElement("div");
 
-        div.textContent = video.name;
+              div.textContent = video.name;
 
-        div.onclick = () => {
-            searchInput.value = video.name;
-            sessionStorage.setItem("videoSearch", video.name);
-            window.location.href = "search.html";
-        };
+              div.onclick = () => {
+                  searchInput.value = video.name;
+                  sessionStorage.setItem("videoSearch", video.name);
+                  window.location.href = "search.html";
+              };
 
-        suggestions.appendChild(div);
-    }
-});
+              suggestions.appendChild(div);
+          }
+      });
 
-function search(event) {
-    if (event.key !== "Enter") {
-        return;
-    }
+      function search(event) {
+          if (event.key !== "Enter") {
+              return;
+          }
 
-    const value = document.getElementById("search").value.trim();
+          const value = document.getElementById("search").value.trim();
 
-    if (!value) {
-        return;
-    }
+          if (!value) {
+              return;
+          }
 
-    sessionStorage.setItem("videoSearch", value);
-    window.location.href = "search.html";
-}
+          sessionStorage.setItem("videoSearch", value);
+          window.location.href = "search.html";
+      }
 
-backToTop.addEventListener("click", () => {
-    window.scrollTo({
-        top: 0,
-        behavior: "smooth"
-    });
-});
-</script>
+      backToTop.addEventListener("click", () => {
+          window.scrollTo({
+              top: 0,
+              behavior: "smooth"
+          });
+      });
+    </script>
 
-<ul>
-{{CONTENT}}
-</ul>
-
-</body>
+    <ul>
+      {{CONTENT}}
+    </ul>
+  </body>
 </html>
