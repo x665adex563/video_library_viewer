@@ -5,22 +5,28 @@ COVER_CAPTURE_TIME = 80
 COVER_WIDTH = 320
 COVER_HEIGHT = 180
 
+
 # --------------------
 # 掃描是否有封面圖
 # --------------------
-def scan_missing_covers(videos, cover_folder):
+def scan_missing_covers(videos, cover_folder, source_root=None):
     """
     掃描所有影片，回傳缺少封面圖的影片路徑清單
     """
     missing = []
 
     for video_path in videos:
-        cover_path = video_to_cover_path(video_path, cover_folder)
+        cover_path = video_to_cover_path(
+            video_path,
+            cover_folder,
+            source_root,
+        )
 
         if not os.path.exists(cover_path):
             missing.append(video_path)
 
     return missing
+
 
 # --------------------
 # 封面圖生成
@@ -48,21 +54,35 @@ def generate_video_cover(
     subprocess.run(
         [
             ffmpeg_cmd,
-            "-ss", str(COVER_CAPTURE_TIME),
-            "-i", video_path,
-            "-frames:v", "1",
-            "-vf", f"scale={COVER_WIDTH}:{COVER_HEIGHT}:force_original_aspect_ratio=decrease,"
-                   f"pad={COVER_WIDTH}:{COVER_HEIGHT}:(ow-iw)/2:(oh-ih)/2:black",
-            cover_path
+            "-ss",
+            str(COVER_CAPTURE_TIME),
+            "-i",
+            video_path,
+            "-frames:v",
+            "1",
+            "-vf",
+            f"scale={COVER_WIDTH}:{COVER_HEIGHT}:force_original_aspect_ratio=decrease,"
+            f"pad={COVER_WIDTH}:{COVER_HEIGHT}:(ow-iw)/2:(oh-ih)/2:black",
+            cover_path,
         ],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
-        creationflags=subprocess.CREATE_NO_WINDOW
+        creationflags=subprocess.CREATE_NO_WINDOW,
     )
 
-def video_to_cover_path(video_path, cover_folder):
+
+def video_to_cover_path(video_path, cover_folder, source_root=None):
     video_name = os.path.basename(video_path)
+
+    if source_root:
+        relative_folder = os.path.relpath(
+            os.path.dirname(video_path),
+            source_root,
+        )
+        cover_folder = os.path.join(cover_folder, relative_folder)
+
     return os.path.join(cover_folder, f"{video_name}.jpg")
+
 
 def ensure_default_cover(cover_folder):
     # 預設封面（黑底）
@@ -70,6 +90,7 @@ def ensure_default_cover(cover_folder):
 
     if not os.path.exists(default_cover):
         from PIL import Image
+
         img = Image.new("RGB", (COVER_WIDTH, COVER_HEIGHT), color=(0, 0, 0))
         img.save(default_cover)
 

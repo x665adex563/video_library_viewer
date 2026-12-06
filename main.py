@@ -9,6 +9,7 @@ from video_viewer import (
     open_index,
 )
 
+
 def main():
     allow_generate_cover = True
     cancel_state = {"requested": False}
@@ -18,9 +19,9 @@ def main():
     if not folder:
         exit()
 
-    SOURCE_ROOT = folder   # 原始影片根目錄
+    SOURCE_ROOT = folder  # 原始影片根目錄
 
-    if getattr(sys, 'frozen', False):
+    if getattr(sys, "frozen", False):
         APP_DIR = os.path.dirname(os.path.abspath(sys.executable))
     else:
         APP_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -43,13 +44,17 @@ def main():
     os.makedirs(cover_folder, exist_ok=True)
 
     videos = get_all_videos(SOURCE_ROOT)
-    missing_covers = scan_missing_covers(videos, cover_folder)
+    missing_covers = scan_missing_covers(
+        videos,
+        cover_folder,
+        SOURCE_ROOT,
+    )
 
     if missing_covers:
         answer = messagebox.askyesno(
             "缺少封面圖",
             f"發現 {len(missing_covers)} 個影片缺少封面圖，是否要生成？\n\n"
-            "選「否」將跳過封面生成（HTML 仍會建立）"
+            "選「否」將跳過封面生成（HTML 仍會建立）",
         )
         if not answer:
             allow_generate_cover = False
@@ -57,7 +62,6 @@ def main():
     # 生成首頁前再判斷是否要顯示進度視窗
     total_videos = len(videos)
     processed_videos = 0
-
 
     if allow_generate_cover:
         progress_win, progress_label = create_progress_window(
@@ -72,9 +76,7 @@ def main():
 
     def update_progress(processed_videos, total_videos):
         if progress_label:
-            progress_label.config(
-                text=f"已處理 {processed_videos} / {total_videos}"
-            )
+            progress_label.config(text=f"已處理 {processed_videos} / {total_videos}")
             progress_label.update_idletasks()
             progress_win.update()
 

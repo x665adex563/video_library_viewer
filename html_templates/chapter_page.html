@@ -172,7 +172,7 @@
               div.onclick = () => {
                   searchInput.value = video.name;
                   sessionStorage.setItem("videoSearch", video.name);
-                  window.location.href = "search.html";
+                  window.location.href = "{{SEARCH_LINK}}";
               };
 
               suggestions.appendChild(div);
@@ -191,7 +191,7 @@
           }
 
           sessionStorage.setItem("videoSearch", value);
-          window.location.href = "search.html";
+          window.location.href = "{{SEARCH_LINK}}";
       }
 
       backToTop.addEventListener("click", () => {

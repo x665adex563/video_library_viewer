@@ -70,8 +70,7 @@ def relative_path(from_path, to_path):
 
 def folder_to_html_name(SOURCE_ROOT, folder_path):
     rel = os.path.relpath(folder_path, SOURCE_ROOT)
-    safe = rel.replace(os.sep, "__")
-    return f"{safe}.html"
+    return os.path.join(rel, "index.html")
 
 
 def video_to_html_name(video_name):
@@ -138,7 +137,10 @@ def build_video_list(videos, html_folder, html_file):
     video_list = []
     for vid in videos:
         vid_base = os.path.splitext(vid)[0]
-        vid_html = os.path.join(html_folder, video_to_html_name(vid))
+        vid_html = os.path.join(
+            os.path.dirname(html_file),
+            video_to_html_name(vid),
+        )
         video_list.append(
             {"name": vid_base, "html": relative_path(html_file, vid_html)}
         )
@@ -172,6 +174,7 @@ def build_video_page_html(
 # --------------------
 def generate_video_page(
     video_path,
+    SOURCE_ROOT,
     videos,
     parent_html,
     html_folder,
@@ -185,12 +188,26 @@ def generate_video_page(
 
     video_name = os.path.basename(video_path)
     video_base = os.path.splitext(video_name)[0]
-    html_file = os.path.join(html_folder, video_to_html_name(video_name))
+
+    relative_folder = os.path.relpath(
+        os.path.dirname(video_path),
+        SOURCE_ROOT,
+    )
+    html_file = os.path.join(
+        html_folder,
+        relative_folder,
+        video_to_html_name(video_name),
+    )
+    os.makedirs(os.path.dirname(html_file), exist_ok=True)
 
     default_cover = ensure_default_cover(cover_folder)
 
     # 封面路徑
-    cover_path = video_to_cover_path(video_path, cover_folder)
+    cover_path = video_to_cover_path(
+        video_path,
+        cover_folder,
+        SOURCE_ROOT,
+    )
 
     if cancel_state["requested"]:
         # 不生成封面，改用預設封面
@@ -239,18 +256,30 @@ def build_index_page_html(folder_name, video_search_data):
     return html
 
 
-def build_video_search_data(videos, html_folder, cover_folder, search_file):
+def build_video_search_data(
+    videos,
+    html_folder,
+    cover_folder,
+    search_file,
+    SOURCE_ROOT,
+):
     search_data = []
 
     for video_path in videos:
         video_name = os.path.basename(video_path)
+        relative_folder = os.path.relpath(
+            os.path.dirname(video_path),
+            SOURCE_ROOT,
+        )
         video_page = os.path.join(
             html_folder,
+            relative_folder,
             video_to_html_name(video_name),
         )
         cover_path = video_to_cover_path(
             video_path,
             cover_folder,
+            SOURCE_ROOT,
         )
 
         search_data.append(
@@ -308,6 +337,7 @@ def build_chapter_page_html(
     content,
     video_search_data,
     back_link,
+    search_link,
 ):
     template_path = Path(__file__).parent / "html_templates" / "chapter_page.html"
 
@@ -318,6 +348,7 @@ def build_chapter_page_html(
     html = html.replace("{{CONTENT}}", content)
     html = html.replace("{{ALL_VIDEOS}}", video_search_data)
     html = html.replace("{{BACK_LINK}}", back_link)
+    html = html.replace("{{SEARCH_LINK}}", search_link)
 
     return html
 
@@ -346,11 +377,14 @@ def generate_chapter_html(
     html_name = folder_to_html_name(SOURCE_ROOT, folder)
     html_file = os.path.join(html_folder, html_name)
 
+    os.makedirs(os.path.dirname(html_file), exist_ok=True)
+
     video_search_data = build_video_search_data(
         all_videos,
         html_folder,
         cover_folder,
         html_file,
+        SOURCE_ROOT,
     )
 
     content = ""
@@ -358,7 +392,10 @@ def generate_chapter_html(
     # 子資料夾
     for d in subdirs:
         d_path = os.path.join(folder, d)
-        child_html = folder_to_html_name(SOURCE_ROOT, d_path)
+        child_html = os.path.join(
+            html_folder,
+            folder_to_html_name(SOURCE_ROOT, d_path),
+        )
 
         processed_videos = generate_chapter_html(
             SOURCE_ROOT,
@@ -374,7 +411,10 @@ def generate_chapter_html(
             update_progress,
         )
 
-        content += build_folder_list_item(child_html, d)
+        content += build_folder_list_item(
+            relative_path(html_file, child_html),
+            d,
+        )
 
     # 影片
     for vid in videos:
@@ -382,6 +422,7 @@ def generate_chapter_html(
 
         video_page, cover_path, processed_videos = generate_video_page(
             vid_path,
+            SOURCE_ROOT,
             videos,
             html_file,
             html_folder,
@@ -405,6 +446,10 @@ def generate_chapter_html(
         content,
         video_search_data,
         relative_path(html_file, parent_html),
+        relative_path(
+            html_file,
+            os.path.join(html_folder, "search.html"),
+        ),
     )
 
     with open(html_file, "w", encoding="utf-8") as f:
@@ -444,6 +489,7 @@ def generate_index_html(
         html_folder,
         cover_folder,
         search_file,
+        SOURCE_ROOT,
     )
 
     search_html = build_search_page_html(
@@ -467,9 +513,17 @@ def generate_index_html(
         # 子資料夾
         for d in subdirs:
             d_path = os.path.join(folder, d)
-            child_html = folder_to_html_name(SOURCE_ROOT, d_path)
+            child_html = os.path.join(
+                html_folder,
+                folder_to_html_name(SOURCE_ROOT, d_path),
+            )
 
-            f.write(build_folder_list_item(child_html, d))
+            f.write(
+                build_folder_list_item(
+                    relative_path(html_file, child_html),
+                    d,
+                )
+            )
 
             # 生成章節 HTML
             processed_videos = generate_chapter_html(
@@ -491,6 +545,7 @@ def generate_index_html(
             v_path = os.path.join(folder, v)
             page, cover_path, processed_videos = generate_video_page(
                 v_path,
+                SOURCE_ROOT,
                 videos,
                 html_file,
                 html_folder,
