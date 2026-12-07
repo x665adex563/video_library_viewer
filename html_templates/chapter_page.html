@@ -271,6 +271,14 @@
           if (changeButton) {
               event.preventDefault();
               event.stopPropagation();
+
+              const card = changeButton.closest(".video-card");
+              const videoLink = card.querySelector("a");
+              const url = new URL(videoLink.href);
+
+              url.searchParams.set("edit-cover", "1");
+
+              window.location.href = url.href;
               return;
           }
 

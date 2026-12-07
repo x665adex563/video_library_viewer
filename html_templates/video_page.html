@@ -152,6 +152,43 @@
         text-align: center;
       }
 
+      #cover-edit-actions {
+        display: none;
+        position: absolute;
+        top: 35%;
+        left: 50%;
+        transform: translateX(-50%);
+        gap: 16px;
+        z-index: 20;
+      }
+
+      #cover-edit-hint {
+        display: none;
+        position: absolute;
+        top: 35%;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 20;
+        color: rgba(255, 255, 255, 0.55);
+        font-size: 20px;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+
+      #cover-edit-actions button {
+        padding: 12px 28px;
+        border: none;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.75);
+        color: #fff;
+        font-size: 20px;
+        cursor: pointer;
+      }
+
+      #cover-edit-actions button:hover {
+        background: #444;
+      }
+
       #video-list {
         position: fixed;
         top: 0;
@@ -228,6 +265,11 @@
         preload="metadata"
       ></video>
       <div id="video-title">{video_name}</div>
+      <div id="cover-edit-hint">找到喜歡的畫面後，按下暫停即可選擇</div>
+      <div id="cover-edit-actions">
+        <button id="cover-edit-back">返回</button>
+        <button id="cover-edit-confirm">更換</button>
+      </div>
       <div id="controls">
         <span id="current-time">0:00</span> / <span id="total-time">0:00</span>
         <input type="range" id="progress" min="0" value="0" />
@@ -249,6 +291,16 @@
     <div id="video-list"></div>
 
     <script>
+      const isCoverEditMode =
+        new URLSearchParams(window.location.search).get("edit-cover") === "1";
+
+      if (isCoverEditMode) {
+        document.querySelector("#back a").addEventListener("click", (event) => {
+          event.preventDefault();
+          window.history.back();
+        });
+      }
+
       const video = document.getElementById("video");
       const progress = document.getElementById("progress");
       const currentTimeEl = document.getElementById("current-time");
@@ -493,6 +545,29 @@
       video.addEventListener("click", () => {
         video.paused ? video.play() : video.pause();
       });
+
+      const coverEditActions = document.getElementById("cover-edit-actions");
+      const coverEditHint = document.getElementById("cover-edit-hint");
+
+      if (isCoverEditMode) {
+        coverEditHint.style.display = video.paused ? "none" : "block";
+
+        video.addEventListener("play", () => {
+          coverEditActions.style.display = "none";
+          coverEditHint.style.display = "block";
+        });
+
+        video.addEventListener("pause", () => {
+          coverEditHint.style.display = "none";
+          coverEditActions.style.display = "flex";
+        });
+
+        document
+          .getElementById("cover-edit-back")
+          .addEventListener("click", () => {
+            window.history.back();
+          });
+      }
     </script>
   </body>
 </html>
