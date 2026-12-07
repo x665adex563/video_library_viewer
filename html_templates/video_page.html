@@ -251,6 +251,31 @@
         -webkit-box-orient: vertical;
         overflow: hidden;
       }
+
+      #toast {
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        z-index: 20000;
+        padding: 16px 20px;
+        max-width: min(900px, calc(100vw - 48px));
+        box-sizing: border-box;
+        border-radius: 8px;
+        background: #222;
+        color: #fff;
+        font-size: 16px;
+        opacity: 0;
+        transform: translate(-50%, 0);
+        transition:
+          opacity 0.25s ease,
+          transform 0.25s ease;
+        pointer-events: none;
+      }
+
+      #toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
     </style>
   </head>
   <body>
@@ -290,9 +315,123 @@
 
     <div id="video-list"></div>
 
+    <div id="toast"></div>
+
     <script>
       const isCoverEditMode =
         new URLSearchParams(window.location.search).get("edit-cover") === "1";
+
+      const STATUS_DB_NAME = "video-viewer";
+      const STATUS_STORE_NAME = "settings";
+      const STATUS_HANDLE_KEY = "cover-edit-directory";
+
+      function openStatusDB() {
+        return new Promise((resolve, reject) => {
+          const request = indexedDB.open(STATUS_DB_NAME, 1);
+
+          request.onupgradeneeded = () => {
+            request.result.createObjectStore(STATUS_STORE_NAME);
+          };
+
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      }
+
+      async function saveStatusHandle(handle) {
+        const db = await openStatusDB();
+
+        return new Promise((resolve, reject) => {
+          const transaction = db.transaction(STATUS_STORE_NAME, "readwrite");
+
+          transaction
+            .objectStore(STATUS_STORE_NAME)
+            .put(handle, STATUS_HANDLE_KEY);
+
+          transaction.oncomplete = () => resolve();
+          transaction.onerror = () => reject(transaction.error);
+        });
+      }
+
+      async function getStatusHandle() {
+        const db = await openStatusDB();
+
+        return new Promise((resolve, reject) => {
+          const transaction = db.transaction(STATUS_STORE_NAME, "readonly");
+          const request = transaction
+            .objectStore(STATUS_STORE_NAME)
+            .get(STATUS_HANDLE_KEY);
+
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      }
+
+      async function getAuthorizedStatusHandle() {
+        let handle = await getStatusHandle();
+
+        let permission = handle
+          ? await handle.queryPermission({ mode: "read" })
+          : "prompt";
+
+        if (permission !== "granted") {
+          handle = await window.showDirectoryPicker({
+            id: "video-library-viewer",
+            mode: "read",
+            ...(handle ? { startIn: handle } : {}),
+          });
+
+          if (handle.name !== "video_library_viewer") {
+            throw new Error("請選擇 video_library_viewer 專案根目錄");
+          }
+
+          await saveStatusHandle(handle);
+        }
+
+        const statusHandle = await handle.getFileHandle(
+          "_cover_edit_status.json",
+        );
+
+        return statusHandle;
+      }
+
+      async function readCoverEditStatus(handle) {
+        const file = await handle.getFile();
+        const content = await file.text();
+
+        return JSON.parse(content);
+      }
+
+      function showToast(message, type = "success", duration = 2500) {
+        const toast = document.getElementById("toast");
+
+        toast.textContent = message;
+        toast.className = `show ${type}`;
+
+        setTimeout(() => {
+          toast.className = "";
+        }, duration);
+      }
+
+      async function waitForCoverEdit(requestId, handle) {
+        while (true) {
+          const status = await readCoverEditStatus(handle);
+
+          if (status.request_id === requestId) {
+            if (status.status === "success") {
+              sessionStorage.setItem("videoViewerToast", "封面替換成功！");
+              window.history.back();
+              return;
+            }
+
+            if (status.status === "error") {
+              throw new Error(status.message || "封面替換失敗");
+            }
+          }
+
+          await new Promise((resolve) => setTimeout(resolve, 500));
+        }
+      }
 
       if (isCoverEditMode) {
         document.querySelector("#back a").addEventListener("click", (event) => {
@@ -572,17 +711,28 @@
 
         document
           .getElementById("cover-edit-confirm")
-          .addEventListener("click", () => {
+          .addEventListener("click", async () => {
             if (!video.paused) return;
 
-            const params = new URLSearchParams({
-              video: videoPath,
-              root: sourceRoot,
-              timestamp: String(video.currentTime),
-              return_url: document.querySelector("#back a").href,
-            });
+            try {
+              const handle = await getAuthorizedStatusHandle();
+              const requestId = crypto.randomUUID();
 
-            window.location.href = `videoviewer://change-cover?${params.toString()}`;
+              const params = new URLSearchParams({
+                video: videoPath,
+                root: sourceRoot,
+                timestamp: String(video.currentTime),
+                request_id: requestId,
+              });
+
+              const waitPromise = waitForCoverEdit(requestId, handle);
+
+              window.location.href = `videoviewer://change-cover?${params.toString()}`;
+
+              await waitPromise;
+            } catch (error) {
+              showToast(error.message, "error");
+            }
           });
       }
     </script>

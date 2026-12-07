@@ -175,10 +175,37 @@
       .change-cover-button:hover {
         background: #444;
       }
+
+      #toast {
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        z-index: 20000;
+        padding: 16px 20px;
+        max-width: min(900px, calc(100vw - 48px));
+        box-sizing: border-box;
+        border-radius: 8px;
+        background: #222;
+        color: #fff;
+        font-size: 16px;
+        opacity: 0;
+        transform: translate(-50%, 0);
+        transition:
+          opacity 0.25s ease,
+          transform 0.25s ease;
+        pointer-events: none;
+      }
+
+      #toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
     </style>
   </head>
   <body>
     <button id="back-to-top">↑</button>
+
+    <div id="toast"></div>
 
     <div id="back">
       <a href="{{BACK_LINK}}">←</a>
@@ -195,6 +222,20 @@
     </div>
 
     <script>
+      const toastMessage = sessionStorage.getItem("videoViewerToast");
+
+      if (toastMessage) {
+          sessionStorage.removeItem("videoViewerToast");
+
+          const toast = document.getElementById("toast");
+          toast.textContent = toastMessage;
+          toast.className = "show success";
+
+          setTimeout(() => {
+              toast.className = "";
+          }, 2500);
+      }
+
       const searchInput = document.getElementById("search");
       const suggestions = document.getElementById("search-suggestions");
       const backToTop = document.getElementById("back-to-top");

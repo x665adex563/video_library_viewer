@@ -1,5 +1,6 @@
 import os
 import sys
+import json
 from urllib.parse import urlparse, parse_qs
 
 from cover_generator import replace_video_cover, video_to_cover_path
@@ -16,6 +17,7 @@ def handle_command(uri):
     video_path = params["video"][0]
     source_root = params["root"][0]
     timestamp = float(params["timestamp"][0])
+    request_id = params["request_id"][0]
 
     app_dir = os.path.dirname(os.path.abspath(__file__))
     video_folder_name = os.path.basename(os.path.normpath(source_root))
@@ -35,14 +37,38 @@ def handle_command(uri):
 
     ffmpeg_exe = os.path.join(app_dir, "ffmpeg", "bin", "ffmpeg.exe")
 
-    replace_video_cover(
-        video_path,
-        cover_path,
-        timestamp,
-        ffmpeg_exe,
-    )
+    status_path = os.path.join(app_dir, "_cover_edit_status.json")
 
-    print(f"封面替換成功：{cover_path}")
+    try:
+        replace_video_cover(
+            video_path,
+            cover_path,
+            timestamp,
+            ffmpeg_exe,
+        )
+
+        status = {
+            "request_id": request_id,
+            "status": "success",
+        }
+
+        print(f"封面替換成功：{cover_path}")
+
+    except Exception as error:
+        status = {
+            "request_id": request_id,
+            "status": "error",
+            "message": str(error),
+        }
+
+        print(f"封面替換失敗：{error}")
+
+    temp_status_path = f"{status_path}.tmp"
+
+    with open(temp_status_path, "w", encoding="utf-8") as f:
+        json.dump(status, f, ensure_ascii=False)
+
+    os.replace(temp_status_path, status_path)
 
 
 if __name__ == "__main__":
