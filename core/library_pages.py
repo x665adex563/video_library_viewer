@@ -235,9 +235,12 @@ def generate_index_html(
     with open(search_file, "w", encoding="utf-8") as f:
         f.write(search_html)
 
+    css_path = Path(__file__).parent.parent / "css" / "output.css"
+
     html = build_index_page_html(
         folder_name,
         video_search_data,
+        relative_path(html_file, css_path),
     )
 
     with open(html_file, "w", encoding="utf-8") as f:

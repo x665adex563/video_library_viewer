@@ -6,7 +6,7 @@ from cover_generator import video_to_cover_path
 from core.paths import relative_path, video_to_html_name
 
 
-def build_index_page_html(folder_name, video_search_data):
+def build_index_page_html(folder_name, video_search_data, css_link):
     template_path = Path(__file__).parent.parent / "html_templates" / "index_page.html"
 
     with open(template_path, "r", encoding="utf-8") as f:
@@ -14,6 +14,7 @@ def build_index_page_html(folder_name, video_search_data):
 
     html = html.replace("{folder_name}", folder_name)
     html = html.replace("{{ALL_VIDEOS}}", video_search_data)
+    html = html.replace("{{CSS_LINK}}", css_link)
 
     return html
 
