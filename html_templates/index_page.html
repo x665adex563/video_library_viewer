@@ -13,29 +13,8 @@
     display: block;
 }
 
-#toast {
-    position: fixed;
-    top: 20px;
-    left: 50%;
-    z-index: 20000;
-    padding: 16px 20px;
-    max-width: min(900px, calc(100vw - 48px));
-    box-sizing: border-box;
-    border-radius: 8px;
-    background: #222;
-    color: #fff;
-    font-size: 16px;
-    opacity: 0;
-    transform: translate(-50%, 0);
-    transition:
-        opacity 0.25s ease,
-        transform 0.25s ease;
-    pointer-events: none;
-}
-
 #toast.show {
     opacity: 1;
-    transform: translate(-50%, 0);
 }
 </style>
 </head>
@@ -47,7 +26,10 @@
     class="fixed bottom-5 right-5 w-20 h-20 bg-[#111] text-[#524d5e] border-0 rounded-xl text-[28px] hover:bg-white/30 hover:text-black/35 cursor-pointer"
 >↑</button>
 
-<div id="toast"></div>
+<div
+    id="toast"
+    class="fixed top-5 left-1/2 z-[20000] px-5 py-4 max-w-[min(900px,calc(100vw-48px))] box-border rounded-lg bg-[#222] text-white text-base opacity-0 -translate-x-1/2 transition-opacity duration-250 pointer-events-none"
+></div>
 
 <div id="delete-confirm" class="fixed inset-0 z-[20001] items-center justify-center pb-[15vh] box-border bg-black/45" style="display: none;">
   <div id="delete-confirm-box" class="w-80 p-5 bg-[#222] border border-[#444] rounded-lg text-white text-center">

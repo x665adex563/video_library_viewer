@@ -176,6 +176,9 @@
   }
 }
 @layer utilities {
+  .pointer-events-none {
+    pointer-events: none;
+  }
   .absolute {
     position: absolute;
   }
@@ -232,6 +235,9 @@
   }
   .z-\[1000\] {
     z-index: 1000;
+  }
+  .z-\[20000\] {
+    z-index: 20000;
   }
   .z-\[20001\] {
     z-index: 20001;
@@ -313,6 +319,9 @@
   }
   .max-w-\[60\%\] {
     max-width: 60%;
+  }
+  .max-w-\[min\(900px\,calc\(100vw-48px\)\)\] {
+    max-width: min(900px, calc(100vw - 48px));
   }
   .flex-shrink {
     flex-shrink: 1;
@@ -422,6 +431,9 @@
   .px-3 {
     padding-inline: calc(var(--spacing) * 3);
   }
+  .px-5 {
+    padding-inline: calc(var(--spacing) * 5);
+  }
   .px-6 {
     padding-inline: calc(var(--spacing) * 6);
   }
@@ -430,6 +442,9 @@
   }
   .py-2 {
     padding-block: calc(var(--spacing) * 2);
+  }
+  .py-4 {
+    padding-block: calc(var(--spacing) * 4);
   }
   .py-\[6px\] {
     padding-block: 6px;
@@ -497,6 +512,9 @@
   .no-underline {
     text-decoration-line: none;
   }
+  .opacity-0 {
+    opacity: 0%;
+  }
   .opacity-40 {
     opacity: 40%;
   }
@@ -513,6 +531,15 @@
     transition-property: opacity,background;
     transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
     transition-duration: var(--tw-duration, var(--default-transition-duration));
+  }
+  .transition-opacity {
+    transition-property: opacity;
+    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+    transition-duration: var(--tw-duration, var(--default-transition-duration));
+  }
+  .duration-250 {
+    --tw-duration: 250ms;
+    transition-duration: 250ms;
   }
   .duration-\[250ms\] {
     --tw-duration: 250ms;
