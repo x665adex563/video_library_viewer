@@ -46,13 +46,60 @@ def move_to_recycle_bin(file_path):
         raise OSError(f"無法將檔案移至資源回收筒：{file_path}")
 
 
+def get_last_move_destination(source_root):
+    app_dir = os.path.dirname(os.path.abspath(__file__))
+    settings_path = os.path.join(app_dir, "_last_move_destination.json")
+
+    try:
+        with open(settings_path, "r", encoding="utf-8") as f:
+            settings = json.load(f)
+
+        key = os.path.normcase(os.path.abspath(source_root))
+        destination = settings.get(key)
+
+        if destination and os.path.isdir(destination):
+            if os.path.commonpath(
+                [
+                    os.path.normcase(os.path.abspath(source_root)),
+                    os.path.normcase(os.path.abspath(destination)),
+                ]
+            ) == os.path.normcase(os.path.abspath(source_root)):
+                return destination
+
+    except (OSError, json.JSONDecodeError, ValueError):
+        pass
+
+    return source_root
+
+
+def save_last_move_destination(source_root, destination):
+    app_dir = os.path.dirname(os.path.abspath(__file__))
+    settings_path = os.path.join(app_dir, "_last_move_destination.json")
+
+    try:
+        with open(settings_path, "r", encoding="utf-8") as f:
+            settings = json.load(f)
+    except (OSError, json.JSONDecodeError):
+        settings = {}
+
+    key = os.path.normcase(os.path.abspath(source_root))
+    settings[key] = os.path.abspath(destination)
+
+    temp_path = f"{settings_path}.tmp"
+
+    with open(temp_path, "w", encoding="utf-8") as f:
+        json.dump(settings, f, ensure_ascii=False, indent=2)
+
+    os.replace(temp_path, settings_path)
+
+
 def select_move_destination(source_root):
     root = tk.Tk()
     root.withdraw()
 
     destination = filedialog.askdirectory(
         title="選擇影片移動目的地",
-        initialdir=source_root,
+        initialdir=get_last_move_destination(source_root),
     )
 
     root.destroy()
@@ -293,6 +340,8 @@ def handle_command(uri):
                     source_root,
                     destination,
                 )
+
+                save_last_move_destination(source_root, destination)
 
                 status = {
                     "request_id": request_id,
