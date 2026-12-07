@@ -4,94 +4,23 @@
     <meta charset="UTF-8" />
     <title>{{TITLE}}</title>
     <link rel="stylesheet" href="{{CSS_LINK}}" />
-
-    <style>
-      body {
-        background: #000;
-        color: #fff;
-        font-family: sans-serif;
-      }
-
-      a,
-      a:visited,
-      a:hover,
-      a:active {
-        color: #fff;
-        text-decoration: none;
-      }
-
-      .item-name {
-        margin-top: 6px;
-        font-size: 14px;
-        text-align: center;
-        word-break: break-word;
-      }
-
-      #back-to-top {
-        position: fixed;
-        bottom: 20px;
-        right: 20px;
-        width: 80px;
-        height: 80px;
-        background: #111;
-        color: #524d5e;
-        border: none;
-        border-radius: 12px;
-        font-size: 28px;
-      }
-
-      #back-to-top:hover {
-        background: rgba(255, 255, 255, 0.3);
-        color: rgba(0, 0, 0, 0.35);
-        cursor: pointer;
-      }
-
-      ul {
-        list-style: none;
-        padding: 20px;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 15px;
-      }
-
-      li {
-        width: 240px;
-        background: #111;
-        border-radius: 8px;
-        overflow: hidden;
-        text-align: center;
-      }
-
-      .video-thumb {
-        width: 100%;
-        aspect-ratio: 16/9;
-        object-fit: cover;
-        background: #000;
-      }
-
-      #home {
-        position: fixed;
-        top: 20px;
-        left: 20px;
-        z-index: 200;
-      }
-
-      #home a {
-        display: block;
-        padding: 50px 50px;
-        background: #000;
-        border-radius: 8px;
-        font-size: 20px;
-        opacity: 0.4;
-      }
-    </style>
   </head>
 
-  <body>
-    <button id="back-to-top">↑</button>
+  <body class="bg-black text-white font-sans">
+    <button
+      id="back-to-top"
+      class="fixed bottom-5 right-5 w-20 h-20 bg-[#111] text-[#524d5e] border-0 rounded-xl text-[28px] hover:bg-white/30 hover:text-black/35 cursor-pointer"
+    >
+      ↑
+    </button>
 
-    <div id="home">
-      <a href="{{HOME_PAGE}}">🏠</a>
+    <div id="home" class="fixed top-5 left-5 z-[200]">
+      <a
+        href="{{HOME_PAGE}}"
+        class="block p-[50px] bg-black rounded-lg text-xl opacity-40 text-white no-underline"
+      >
+        🏠
+      </a>
     </div>
 
     <h1
@@ -101,7 +30,7 @@
 
     {{COMMON_SEARCH}}
 
-    <ul>
+    <ul class="list-none p-5 flex flex-wrap gap-[15px]">
       {{RESULTS}}
     </ul>
 
@@ -168,14 +97,14 @@
       const list = document.querySelector("ul");
 
       for (const video of results) {
-          list.innerHTML += `
-              <li>
-                  <a href="${video.link}">
-                      <img class="video-thumb" src="${video.thumb}">
-                      <div class="item-name">${video.name}</div>
-                  </a>
-              </li>
-          `;
+        list.innerHTML += `
+            <li class="w-[240px] bg-[#111] rounded-lg overflow-hidden text-center">
+                <a href="${video.link}" class="text-white no-underline">
+                    <img class="w-full aspect-video object-cover bg-black" src="${video.thumb}">
+                    <div class="mt-[6px] text-sm text-center break-words">${video.name}</div>
+                </a>
+            </li>
+        `;
       }
 
       backToTop.addEventListener("click", () => {
