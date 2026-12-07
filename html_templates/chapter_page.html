@@ -186,6 +186,24 @@
         transform: translate(-50%, 0);
       }
 
+      #moving-indicator {
+        display: none;
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        z-index: 20000;
+        padding: 10px 20px;
+        border-radius: 8px;
+        background: #222;
+        color: #fff;
+        font-size: 16px;
+        transform: translateX(-50%);
+      }
+
+      #moving-indicator.show {
+        display: block;
+      }
+
       #delete-confirm {
         position: fixed;
         inset: 0;
@@ -236,6 +254,8 @@
     <button id="back-to-top">↑</button>
 
     <div id="toast"></div>
+
+    <div id="moving-indicator">移動中...</div>
 
     <div id="delete-confirm" style="display: none">
       <div id="delete-confirm-box">
@@ -429,6 +449,8 @@
 
       async function handleVideoMove(card) {
           try {
+              document.getElementById("moving-indicator").classList.add("show");
+
               const handle = await getAuthorizedStatusHandle();
               const requestId = crypto.randomUUID();
 
@@ -457,6 +479,8 @@
               }
 
               showToast(error.message, "error");
+          } finally {
+              document.getElementById("moving-indicator").classList.remove("show");
           }
       }
 

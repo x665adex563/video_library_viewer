@@ -12,6 +12,9 @@ from video_viewer import get_all_videos, generate_index_html
 from cover_generator import replace_video_cover, video_to_cover_path
 from core.paths import video_to_html_name
 
+sys.stdout = open(os.devnull, "w")
+sys.stderr = open(os.devnull, "w")
+
 
 def move_to_recycle_bin(file_path):
     class SHFILEOPSTRUCTW(ctypes.Structure):
