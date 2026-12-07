@@ -111,12 +111,18 @@ def generate_video_page(
         cover_path = default_cover
     else:
         # 生成封面
-        generate_video_cover(
-            video_path,
-            cover_path,
-            ffmpeg_exe,
-            cancel_state,
-        )
+        try:
+            generate_video_cover(
+                video_path,
+                cover_path,
+                ffmpeg_exe,
+                cancel_state,
+            )
+        except Exception:
+            if os.path.exists(cover_path):
+                os.remove(cover_path)
+
+            cover_path = default_cover
 
     rel_video_path = relative_path(html_file, video_path)
 
