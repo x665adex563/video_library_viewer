@@ -32,7 +32,7 @@ def build_video_list_item(
     return f"""<li class="video-card relative w-[240px] bg-[#111] rounded-lg overflow-hidden text-center"
                     data-video-path="{escape(os.path.abspath(video_path), quote=True)}"
                     data-source-root="{escape(os.path.abspath(source_root), quote=True)}">
-  <button class="card-menu-button" type="button">⋮</button>
+  <button class="card-menu-button absolute top-[6px] right-[6px] z-10 w-8 h-8 border-0 rounded-md bg-black/35 text-white text-[22px] cursor-pointer" type="button">⋮</button>
     <div class="card-menu">
       <button class="change-cover-button" type="button">更改封面圖</button>
       <button class="move-video-button" type="button">移動</button>

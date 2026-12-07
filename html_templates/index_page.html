@@ -5,61 +5,6 @@
 <title>{folder_name}</title>
 <link rel="stylesheet" href="{{CSS_LINK}}">
 <style>
-#search-suggestions {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    width: 100%;
-    max-height: 150px;
-    overflow-y: auto;
-    background: #222;
-    color: #fff;
-    z-index: 1000;
-}
-
-#search-suggestions div {
-    padding: 6px 10px;
-    cursor: pointer;
-}
-
-#search-suggestions div:hover {
-    background: #444;
-}
-
-#back-to-top {
-    position: fixed;
-    bottom: 20px;
-    right: 20px;
-    width: 80px;
-    height: 80px;
-    background: #111;
-    color: #524d5e;
-    border: none;
-    border-radius: 12px;
-    font-size: 28px;
-}
-
-#back-to-top:hover {
-    background: rgba(255, 255, 255, 0.3);
-    color: rgba(0,0,0,0.35);
-    cursor: pointer;
-}
-
-.card-menu-button {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    z-index: 10;
-    width: 32px;
-    height: 32px;
-    border: none;
-    border-radius: 6px;
-    background: rgba(0, 0, 0, 0.35);
-    color: #fff;
-    font-size: 22px;
-    cursor: pointer;
-}
-
 .card-menu {
     display: none;
     position: absolute;
@@ -197,7 +142,10 @@
 
 <body class="bg-black text-white font-sans">
 
-<button id="back-to-top">↑</button>
+<button
+    id="back-to-top"
+    class="fixed bottom-5 right-5 w-20 h-20 bg-[#111] text-[#524d5e] border-0 rounded-xl text-[28px] hover:bg-white/30 hover:text-black/35 cursor-pointer"
+>↑</button>
 
 <div id="toast"></div>
 
@@ -217,7 +165,7 @@
         placeholder="搜尋影片"
         onkeydown="search(event)"
     >
-    <div id="search-suggestions"></div>
+    <div id="search-suggestions" class="absolute top-full left-0 w-full max-h-[150px] overflow-y-auto bg-[#222] text-white z-[1000]"></div>
 </div>
 
 <ul class="list-none p-5 flex flex-wrap gap-[15px]">
@@ -421,6 +369,7 @@ searchInput.addEventListener("input", () => {
 
     for (const video of results) {
         const div = document.createElement("div");
+        div.className = "px-[10px] py-[6px] cursor-pointer hover:bg-[#444]";
 
         div.textContent = video.name;
 
