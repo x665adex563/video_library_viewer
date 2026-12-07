@@ -272,6 +272,9 @@
   .flex {
     display: flex;
   }
+  .hidden {
+    display: none;
+  }
   .inline-block {
     display: inline-block;
   }
@@ -433,6 +436,9 @@
   }
   .py-\[6px\] {
     padding-block: 6px;
+  }
+  .py-\[10px\] {
+    padding-block: 10px;
   }
   .pb-\[15vh\] {
     padding-bottom: 15vh;

@@ -4,38 +4,17 @@
     <meta charset="UTF-8" />
     <title>{{TITLE}}</title>
     <link rel="stylesheet" href="{{CSS_LINK}}" />
-    <style>
-      .card-menu {
-        display: none;
-      }
-
-      .card-menu.open {
-        display: block;
-      }
-
-      #moving-indicator {
-        display: none;
-        position: fixed;
-        top: 20px;
-        left: 50%;
-        z-index: 20000;
-        padding: 10px 20px;
-        border-radius: 8px;
-        background: #222;
-        color: #fff;
-        font-size: 16px;
-        transform: translateX(-50%);
-      }
-
-      #moving-indicator.show {
-        display: block;
-      }
-    </style>
+    <style></style>
   </head>
   <body class="bg-black text-white font-sans">
     {{COMMON_CONTROLS}}
 
-    <div id="moving-indicator">移動中...</div>
+    <div
+      id="moving-indicator"
+      class="hidden fixed top-5 left-1/2 z-[20000] px-5 py-[10px] rounded-lg bg-[#222] text-white text-base -translate-x-1/2"
+    >
+      移動中...
+    </div>
 
     <div id="back" class="fixed top-5 left-5 z-[1000]">
       <a
@@ -205,7 +184,7 @@
 
       async function handleVideoMove(card) {
           try {
-              document.getElementById("moving-indicator").classList.add("show");
+              document.getElementById("moving-indicator").classList.remove("hidden");
 
               const handle = await getAuthorizedStatusHandle();
               const requestId = crypto.randomUUID();
@@ -236,7 +215,7 @@
 
               showToast(error.message, "error");
           } finally {
-              document.getElementById("moving-indicator").classList.remove("show");
+              document.getElementById("moving-indicator").classList.add("hidden");
           }
       }
 
@@ -302,13 +281,13 @@
               const card = menuButton.closest(".video-card");
               const menu = card.querySelector(".card-menu");
 
-              document.querySelectorAll(".card-menu.open").forEach((item) => {
+              document.querySelectorAll(".card-menu:not(.hidden)").forEach((item) => {
                   if (item !== menu) {
-                      item.classList.remove("open");
+                      item.classList.add("hidden");
                   }
               });
 
-              menu.classList.toggle("open");
+              menu.classList.toggle("hidden");
               return;
           }
 
@@ -351,8 +330,8 @@
               return;
           }
 
-          document.querySelectorAll(".card-menu.open").forEach((menu) => {
-              menu.classList.remove("open");
+          document.querySelectorAll(".card-menu:not(.hidden)").forEach((menu) => {
+              menu.classList.add("hidden");
           });
       });
 
