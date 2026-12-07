@@ -4,3 +4,6 @@ ffmpeg/
 __pycache__/
 _cover_edit_status.json
 _cover_edit_status.json.tmp
+
+# Node.js
+node_modules/

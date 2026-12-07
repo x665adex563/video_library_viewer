@@ -62,6 +62,7 @@ def build_chapter_page_html(
     video_search_data,
     back_link,
     search_link,
+    css_link,
 ):
     template_path = (
         Path(__file__).parent.parent / "html_templates" / "chapter_page.html"
@@ -75,6 +76,7 @@ def build_chapter_page_html(
     html = html.replace("{{ALL_VIDEOS}}", video_search_data)
     html = html.replace("{{BACK_LINK}}", back_link)
     html = html.replace("{{SEARCH_LINK}}", search_link)
+    html = html.replace("{{CSS_LINK}}", css_link)
 
     return html
 
@@ -169,6 +171,8 @@ def generate_chapter_html(
             SOURCE_ROOT,
         )
 
+    css_path = Path(__file__).parent.parent / "css" / "output.css"
+
     html = build_chapter_page_html(
         folder_name,
         content,
@@ -178,6 +182,7 @@ def generate_chapter_html(
             html_file,
             os.path.join(html_folder, "search.html"),
         ),
+        relative_path(html_file, css_path),
     )
 
     with open(html_file, "w", encoding="utf-8") as f:
