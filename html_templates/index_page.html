@@ -31,6 +31,22 @@
 <ul class="list-none p-5 flex flex-wrap gap-[15px]">
 
 <script>
+const scrollKey = `scroll:${window.location.pathname}`;
+
+const savedScrollY = sessionStorage.getItem(scrollKey);
+
+if (savedScrollY !== null) {
+    window.addEventListener("pageshow", () => {
+        requestAnimationFrame(() => {
+            window.scrollTo(0, Number(savedScrollY));
+        });
+    }, { once: true });
+}
+
+window.addEventListener("pagehide", () => {
+    sessionStorage.setItem(scrollKey, window.scrollY);
+});
+
 const toastMessage = sessionStorage.getItem("videoViewerToast");
 
 if (toastMessage) {
