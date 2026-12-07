@@ -29,7 +29,7 @@ def build_video_list_item(
     video_path,
     source_root,
 ):
-    return f"""<li class="video-card"
+    return f"""<li class="video-card relative w-[240px] bg-[#111] rounded-lg overflow-hidden text-center"
                     data-video-path="{escape(os.path.abspath(video_path), quote=True)}"
                     data-source-root="{escape(os.path.abspath(source_root), quote=True)}">
   <button class="card-menu-button" type="button">⋮</button>
@@ -39,18 +39,18 @@ def build_video_list_item(
       <button class="delete-video-button" type="button">刪除影片</button>
     </div>
   <a href="{relative_path(html_file, page)}">
-    <img class="video-thumb" src="{relative_path(html_file, cover_path)}">
-    <div class="item-name">{video_name}</div>
+    <img class="video-thumb w-full aspect-video object-cover bg-black" src="{relative_path(html_file, cover_path)}">
+    <div class="item-name my-[6px] text-sm text-white">{video_name}</div>
   </a>
 </li>
 """
 
 
 def build_folder_list_item(child_html, folder_name):
-    return f"""<li>
+    return f"""<li class="w-[240px] bg-[#111] rounded-lg overflow-hidden text-center">
   <a href="{child_html}">
-    <div class="folder-thumb">📁</div>
-    <div class="item-name">{folder_name}</div>
+    <div class="folder-thumb w-full aspect-video flex items-center justify-center text-[36px] bg-[#111] text-white">📁</div>
+    <div class="item-name my-[6px] text-sm text-white">{folder_name}</div>
   </a>
 </li>
 """
