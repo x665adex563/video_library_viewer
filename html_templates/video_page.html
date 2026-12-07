@@ -311,6 +311,8 @@
       const playerWrapper = document.getElementById("player-wrapper");
       const videoList = __VIDEO_LIST_JSON__;
       const currentVideo = "{video_base}";
+      const videoPath = __VIDEO_PATH_JSON__;
+      const sourceRoot = __SOURCE_ROOT_JSON__;
       const listDiv = document.getElementById("video-list");
       let controlsTimer = null;
       let isFakeFullscreen = false;
@@ -566,6 +568,21 @@
           .getElementById("cover-edit-back")
           .addEventListener("click", () => {
             window.history.back();
+          });
+
+        document
+          .getElementById("cover-edit-confirm")
+          .addEventListener("click", () => {
+            if (!video.paused) return;
+
+            const params = new URLSearchParams({
+              video: videoPath,
+              root: sourceRoot,
+              timestamp: String(video.currentTime),
+              return_url: document.querySelector("#back a").href,
+            });
+
+            window.location.href = `videoviewer://change-cover?${params.toString()}`;
           });
       }
     </script>
