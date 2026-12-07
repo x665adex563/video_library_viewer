@@ -71,6 +71,18 @@ def build_chapter_page_html(
     with open(template_path, "r", encoding="utf-8") as f:
         html = f.read()
 
+    partial_path = (
+        Path(__file__).parent.parent
+        / "html_templates"
+        / "partials"
+        / "common_controls.html"
+    )
+
+    with open(partial_path, "r", encoding="utf-8") as f:
+        common_controls = f.read()
+
+    html = html.replace("{{COMMON_CONTROLS}}", common_controls)
+
     html = html.replace("{{TITLE}}", folder_name)
     html = html.replace("{{CONTENT}}", content)
     html = html.replace("{{ALL_VIDEOS}}", video_search_data)
