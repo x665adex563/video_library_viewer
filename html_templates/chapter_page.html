@@ -176,6 +176,22 @@
         background: #444;
       }
 
+      .move-video-button {
+        display: block;
+        width: 100%;
+        padding: 8px 12px;
+        text-align: left;
+        font: inherit;
+        color: #fff;
+        background: transparent;
+        border: none;
+        cursor: pointer;
+      }
+
+      .move-video-button:hover {
+        background: #444;
+      }
+
       .delete-video-button {
         display: block;
         width: 100%;
@@ -418,6 +434,61 @@
           }
       }
 
+      async function waitForVideoMove(requestId, handle) {
+          while (true) {
+              const status = await readCoverEditStatus(handle);
+
+              if (status.request_id === requestId) {
+                  if (status.status === "success") {
+                      return;
+                  }
+
+                  if (status.status === "cancelled") {
+                      return;
+                  }
+
+                  if (status.status === "error") {
+                      throw new Error(status.message || "影片移動失敗");
+                  }
+              }
+
+              await new Promise((resolve) => setTimeout(resolve, 500));
+          }
+      }
+
+      async function handleVideoMove(card) {
+          try {
+              const handle = await getAuthorizedStatusHandle();
+              const requestId = crypto.randomUUID();
+
+              const params = new URLSearchParams({
+                  video: card.dataset.videoPath,
+                  root: card.dataset.sourceRoot,
+                  request_id: requestId,
+              });
+
+              const waitPromise = waitForVideoMove(requestId, handle);
+
+              window.location.href = `videoviewer://move-video?${params.toString()}`;
+
+              await waitPromise;
+
+              const status = await readCoverEditStatus(handle);
+
+              if (status.request_id === requestId && status.status === "success") {
+                  sessionStorage.setItem("videoViewerToast", "影片移動成功！");
+                  window.location.reload();
+              }
+
+          } catch (error) {
+              if (error.name === "AbortError") {
+                  return;
+              }
+
+              showToast(error.message, "error");
+          }
+      }
+
       const allVideos = {{ALL_VIDEOS}};
 
       searchInput.addEventListener("input", () => {
@@ -473,6 +544,7 @@
       document.addEventListener("click", (event) => {
           const menuButton = event.target.closest(".card-menu-button");
           const changeButton = event.target.closest(".change-cover-button");
+          const moveButton = event.target.closest(".move-video-button");
           const deleteButton = event.target.closest(".delete-video-button");
 
           if (menuButton) {
@@ -500,6 +572,16 @@
               url.searchParams.set("edit-cover", "1");
 
               window.location.href = url.href;
+              return;
+          }
+
+          if (moveButton) {
+              event.preventDefault();
+              event.stopPropagation();
+
+              const card = moveButton.closest(".video-card");
+
+              handleVideoMove(card);
               return;
           }
 

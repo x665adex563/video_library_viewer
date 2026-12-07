@@ -35,6 +35,7 @@ def build_video_list_item(
   <button class="card-menu-button" type="button">⋮</button>
     <div class="card-menu">
       <button class="change-cover-button" type="button">更改封面圖</button>
+      <button class="move-video-button" type="button">移動</button>
       <button class="delete-video-button" type="button">刪除影片</button>
     </div>
   <a href="{relative_path(html_file, page)}">

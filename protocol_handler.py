@@ -2,8 +2,12 @@ import os
 import sys
 import json
 import ctypes
+import shutil
+import tkinter as tk
+from tkinter import filedialog
 from ctypes import wintypes
 from urllib.parse import urlparse, parse_qs
+from video_viewer import get_all_videos, generate_index_html
 
 from cover_generator import replace_video_cover, video_to_cover_path
 from core.paths import video_to_html_name
@@ -39,11 +43,277 @@ def move_to_recycle_bin(file_path):
         raise OSError(f"無法將檔案移至資源回收筒：{file_path}")
 
 
+def select_move_destination(source_root):
+    root = tk.Tk()
+    root.withdraw()
+
+    destination = filedialog.askdirectory(
+        title="選擇影片移動目的地",
+        initialdir=source_root,
+    )
+
+    root.destroy()
+
+    return destination
+
+
+def validate_move_destination(source_root, video_path, destination):
+    source_root = os.path.normcase(os.path.abspath(source_root))
+    video_path = os.path.abspath(video_path)
+    destination = os.path.normcase(os.path.abspath(destination))
+
+    # 確認目的地位於影片庫根目錄內
+    try:
+        common_path = os.path.commonpath([source_root, destination])
+    except ValueError:
+        raise ValueError("目的地不在目前影片庫根目錄內")
+
+    if common_path != source_root:
+        raise ValueError("目的地不在目前影片庫根目錄內")
+
+    # 不允許原地移動
+    source_folder = os.path.normcase(os.path.dirname(video_path))
+
+    if destination == source_folder:
+        raise ValueError("影片已經位於這個資料夾")
+
+    # 不允許覆蓋同名影片
+    target_path = os.path.join(destination, os.path.basename(video_path))
+
+    if os.path.exists(target_path):
+        raise FileExistsError(f"目的地已存在同名影片：{target_path}")
+
+    return target_path
+
+
+def rebuild_video_library(source_root):
+    app_dir = os.path.dirname(os.path.abspath(__file__))
+    video_folder_name = os.path.basename(os.path.normpath(source_root))
+
+    viewer_folder = os.path.join(
+        app_dir,
+        "_preview_image_editor_output",
+        video_folder_name,
+    )
+
+    html_folder = os.path.join(viewer_folder, "html")
+    cover_folder = os.path.join(viewer_folder, "covers")
+
+    videos = get_all_videos(source_root)
+    total_videos = len(videos)
+
+    ffmpeg_exe = os.path.join(
+        app_dir,
+        "ffmpeg",
+        "bin",
+        "ffmpeg.exe",
+    )
+
+    generate_index_html(
+        source_root,
+        source_root,
+        videos,
+        cover_folder,
+        html_folder,
+        f"{video_folder_name}.html",
+        total_videos,
+        0,
+        ffmpeg_exe,
+        {"requested": True},
+        lambda processed, total: None,
+    )
+
+
+def move_video_file(video_path, source_root, destination):
+    target_path = validate_move_destination(
+        source_root,
+        video_path,
+        destination,
+    )
+
+    video_name = os.path.basename(video_path)
+
+    video_folder_name = os.path.basename(os.path.normpath(source_root))
+
+    app_dir = os.path.dirname(os.path.abspath(__file__))
+
+    cover_folder = os.path.join(
+        app_dir,
+        "_preview_image_editor_output",
+        video_folder_name,
+        "covers",
+    )
+
+    old_cover_path = video_to_cover_path(
+        video_path,
+        cover_folder,
+        source_root,
+    )
+
+    new_cover_path = video_to_cover_path(
+        target_path,
+        cover_folder,
+        source_root,
+    )
+
+    # 避免覆蓋目的地已存在的封面
+    if os.path.exists(new_cover_path):
+        raise FileExistsError(f"目的地已存在同名封面：{new_cover_path}")
+
+    cover_exists = os.path.exists(old_cover_path)
+
+    # 先移動影片，再移動封面
+    shutil.move(video_path, target_path)
+
+    try:
+        if cover_exists:
+            os.makedirs(
+                os.path.dirname(new_cover_path),
+                exist_ok=True,
+            )
+            shutil.move(old_cover_path, new_cover_path)
+
+    except Exception:
+        # 封面移動失敗，將影片移回原位置
+        shutil.move(target_path, video_path)
+        raise
+
+    return target_path
+
+
+def move_video_and_rebuild(video_path, source_root, destination):
+    video_name = os.path.basename(video_path)
+    video_folder_name = os.path.basename(os.path.normpath(source_root))
+
+    app_dir = os.path.dirname(os.path.abspath(__file__))
+
+    viewer_folder = os.path.join(
+        app_dir,
+        "_preview_image_editor_output",
+        video_folder_name,
+    )
+
+    html_folder = os.path.join(viewer_folder, "html")
+    cover_folder = os.path.join(viewer_folder, "covers")
+
+    relative_folder = os.path.relpath(
+        os.path.dirname(video_path),
+        source_root,
+    )
+
+    old_html_path = os.path.join(
+        html_folder,
+        relative_folder,
+        video_to_html_name(video_name),
+    )
+
+    old_cover_path = video_to_cover_path(
+        video_path,
+        cover_folder,
+        source_root,
+    )
+
+    new_video_path = move_video_file(
+        video_path,
+        source_root,
+        destination,
+    )
+
+    new_cover_path = video_to_cover_path(
+        new_video_path,
+        cover_folder,
+        source_root,
+    )
+
+    try:
+        if os.path.exists(old_html_path):
+            os.remove(old_html_path)
+
+        rebuild_video_library(source_root)
+
+    except Exception as error:
+        # 嘗試將影片與封面移回原位置
+        try:
+            if os.path.exists(new_cover_path):
+                os.makedirs(
+                    os.path.dirname(old_cover_path),
+                    exist_ok=True,
+                )
+                shutil.move(new_cover_path, old_cover_path)
+
+            if os.path.exists(new_video_path):
+                shutil.move(new_video_path, video_path)
+
+            # 恢復原本的 HTML
+            rebuild_video_library(source_root)
+
+        except Exception as rollback_error:
+            raise RuntimeError(
+                f"移動或重建失敗：{error}\n" f"回復原狀也失敗：{rollback_error}"
+            ) from error
+
+        raise RuntimeError(f"移動後重建失敗，已嘗試恢復原狀：{error}") from error
+
+    return new_video_path
+
+
 def handle_command(uri):
     parsed = urlparse(uri)
 
     if parsed.scheme != "videoviewer":
         raise ValueError("不支援的指令")
+
+    if parsed.netloc == "move-video":
+        params = parse_qs(parsed.query)
+
+        video_path = params["video"][0]
+        source_root = params["root"][0]
+        request_id = params["request_id"][0]
+
+        app_dir = os.path.dirname(os.path.abspath(__file__))
+        status_path = os.path.join(app_dir, "_cover_edit_status.json")
+
+        try:
+            destination = select_move_destination(source_root)
+
+            if not destination:
+                status = {
+                    "request_id": request_id,
+                    "status": "cancelled",
+                }
+
+                print("使用者取消移動影片")
+
+            else:
+                new_video_path = move_video_and_rebuild(
+                    video_path,
+                    source_root,
+                    destination,
+                )
+
+                status = {
+                    "request_id": request_id,
+                    "status": "success",
+                }
+
+                print(f"影片移動成功：{new_video_path}")
+
+        except Exception as error:
+            status = {
+                "request_id": request_id,
+                "status": "error",
+                "message": str(error),
+            }
+
+            print(f"影片移動失敗：{error}")
+
+        temp_status_path = f"{status_path}.tmp"
+
+        with open(temp_status_path, "w", encoding="utf-8") as f:
+            json.dump(status, f, ensure_ascii=False)
+
+        os.replace(temp_status_path, status_path)
+        return
 
     if parsed.netloc == "delete-video":
         params = parse_qs(parsed.query)

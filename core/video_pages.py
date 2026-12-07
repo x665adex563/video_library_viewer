@@ -106,10 +106,10 @@ def generate_video_page(
         SOURCE_ROOT,
     )
 
-    if cancel_state["requested"]:
-        # 不生成封面，改用預設封面
+    if cancel_state["requested"] and not os.path.exists(cover_path):
+        # 不生成缺少的封面，改用預設封面
         cover_path = default_cover
-    else:
+    elif not cancel_state["requested"]:
         # 生成封面
         try:
             generate_video_cover(
