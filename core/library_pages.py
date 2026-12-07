@@ -82,6 +82,17 @@ def build_chapter_page_html(
         common_controls = f.read()
 
     html = html.replace("{{COMMON_CONTROLS}}", common_controls)
+    search_partial_path = (
+        Path(__file__).parent.parent
+        / "html_templates"
+        / "partials"
+        / "common_search.html"
+    )
+
+    with open(search_partial_path, "r", encoding="utf-8") as f:
+        common_search = f.read()
+
+    html = html.replace("{{COMMON_SEARCH}}", common_search)
 
     html = html.replace("{{TITLE}}", folder_name)
     html = html.replace("{{CONTENT}}", content)
@@ -237,17 +248,18 @@ def generate_index_html(
         SOURCE_ROOT,
     )
 
+    css_path = Path(__file__).parent.parent / "css" / "output.css"
+
     search_html = build_search_page_html(
         "搜尋結果",
         index_name,
         video_search_data,
         "",
+        relative_path(search_file, css_path),
     )
 
     with open(search_file, "w", encoding="utf-8") as f:
         f.write(search_html)
-
-    css_path = Path(__file__).parent.parent / "css" / "output.css"
 
     html = build_index_page_html(
         folder_name,

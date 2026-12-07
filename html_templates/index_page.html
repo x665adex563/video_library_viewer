@@ -23,16 +23,14 @@
 
 {{COMMON_CONTROLS}}
 
-<div id="search-container" class="relative w-[280px] mx-auto mt-[100px] mb-[12px]">
-    <input
-        id="search"
-        class="block w-[280px] p-2 px-3 bg-white text-black rounded-md border border-[#444]"
-        type="text"
-        placeholder="搜尋影片"
-        onkeydown="search(event)"
-    >
-    <div id="search-suggestions" class="absolute top-full left-0 w-full max-h-[150px] overflow-y-auto bg-[#222] text-white z-[1000]"></div>
-</div>
+<h1
+    class="mx-auto mt-1 mb-1 max-w-[60%] bg-black px-6 py-2 text-center text-[28px] font-semibold text-white break-words"
+>
+    {folder_name}
+</h1>
+
+{{COMMON_SEARCH}}
+
 
 <ul class="list-none p-5 flex flex-wrap gap-[15px]">
 

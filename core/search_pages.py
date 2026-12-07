@@ -23,6 +23,17 @@ def build_index_page_html(folder_name, video_search_data, css_link):
         common_controls = f.read()
 
     html = html.replace("{{COMMON_CONTROLS}}", common_controls)
+    search_partial_path = (
+        Path(__file__).parent.parent
+        / "html_templates"
+        / "partials"
+        / "common_search.html"
+    )
+
+    with open(search_partial_path, "r", encoding="utf-8") as f:
+        common_search = f.read()
+
+    html = html.replace("{{COMMON_SEARCH}}", common_search)
 
     html = html.replace("{folder_name}", folder_name)
     html = html.replace("{{ALL_VIDEOS}}", video_search_data)
@@ -73,12 +84,26 @@ def build_search_page_html(
     home_page,
     all_videos,
     results,
+    css_link,
 ):
     template_path = Path(__file__).parent.parent / "html_templates" / "search_page.html"
 
     with open(template_path, "r", encoding="utf-8") as f:
         html = f.read()
 
+    search_partial_path = (
+        Path(__file__).parent.parent
+        / "html_templates"
+        / "partials"
+        / "common_search.html"
+    )
+
+    with open(search_partial_path, "r", encoding="utf-8") as f:
+        common_search = f.read()
+
+    html = html.replace("{{COMMON_SEARCH}}", common_search)
+
+    html = html.replace("{{CSS_LINK}}", css_link)
     html = html.replace("{{TITLE}}", title)
     html = html.replace("{{HOME_PAGE}}", home_page)
     html = html.replace("{{ALL_VIDEOS}}", all_videos)

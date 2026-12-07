@@ -1,226 +1,191 @@
-<!DOCTYPE html>
+<!doctype html>
 <html>
-<head>
-<meta charset="UTF-8">
-<title>{{TITLE}}</title>
+  <head>
+    <meta charset="UTF-8" />
+    <title>{{TITLE}}</title>
+    <link rel="stylesheet" href="{{CSS_LINK}}" />
 
-<style>
-body {
-    background:#000;
-    color:#fff;
-    font-family:sans-serif;
-}
+    <style>
+      body {
+        background: #000;
+        color: #fff;
+        font-family: sans-serif;
+      }
 
-a,a:visited,a:hover,a:active {
-    color:#fff;
-    text-decoration:none;
-}
+      a,
+      a:visited,
+      a:hover,
+      a:active {
+        color: #fff;
+        text-decoration: none;
+      }
 
-.item-name {
-    margin-top:6px;
-    font-size:14px;
-    text-align:center;
-    word-break:break-word;
-}
+      .item-name {
+        margin-top: 6px;
+        font-size: 14px;
+        text-align: center;
+        word-break: break-word;
+      }
 
-#search-container {
-    position: relative;
-    width: 280px;
-    margin: 100px auto 12px auto;
-}
+      #back-to-top {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        width: 80px;
+        height: 80px;
+        background: #111;
+        color: #524d5e;
+        border: none;
+        border-radius: 12px;
+        font-size: 28px;
+      }
 
-#search {
-    display: block;
-    margin: 0;
-    width: 280px;
-    padding: 8px 12px;
-    background: #fff;
-    color: #000;
-    border-radius: 6px;
-    border: 1px solid #444;
-}
+      #back-to-top:hover {
+        background: rgba(255, 255, 255, 0.3);
+        color: rgba(0, 0, 0, 0.35);
+        cursor: pointer;
+      }
 
-#search-suggestions {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    width: 100%;
-    max-height: 150px;
-    overflow-y: auto;
-    background: #222;
-    color: #fff;
-    z-index: 1000;
-}
+      ul {
+        list-style: none;
+        padding: 20px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+      }
 
-#search-suggestions div {
-    padding: 6px 10px;
-    cursor: pointer;
-}
+      li {
+        width: 240px;
+        background: #111;
+        border-radius: 8px;
+        overflow: hidden;
+        text-align: center;
+      }
 
-#search-suggestions div:hover {
-    background: #444;
-}
+      .video-thumb {
+        width: 100%;
+        aspect-ratio: 16/9;
+        object-fit: cover;
+        background: #000;
+      }
 
-#back-to-top {
-    position: fixed;
-    bottom: 20px;
-    right: 20px;
-    width: 80px;
-    height: 80px;
-    background: #111;
-    color: #524d5e;
-    border: none;
-    border-radius: 12px;
-    font-size: 28px;
-}
+      #home {
+        position: fixed;
+        top: 20px;
+        left: 20px;
+        z-index: 200;
+      }
 
-#back-to-top:hover {
-    background: rgba(255, 255, 255, 0.3);
-    color: rgba(0,0,0,0.35);
-    cursor: pointer;
-}
+      #home a {
+        display: block;
+        padding: 50px 50px;
+        background: #000;
+        color: #fff;
+        border-radius: 8px;
+        font-size: 20px;
+        opacity: 0.4;
+        text-decoration: none;
+      }
+    </style>
+  </head>
 
-ul {
-    list-style: none;
-    padding: 20px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 15px;
-}
+  <body>
+    <button id="back-to-top">↑</button>
 
-li {
-    width: 240px;
-    background: #111;
-    border-radius: 8px;
-    overflow: hidden;
-    text-align: center;
-}
+    <div id="home">
+      <a href="{{HOME_PAGE}}">🏠</a>
+    </div>
 
-.video-thumb {
-    width: 100%;
-    aspect-ratio: 16/9;
-    object-fit: cover;
-    background: #000;
-}
+    <h1
+      id="search-title"
+      class="mx-auto mt-1 mb-1 max-w-[60%] bg-black px-6 py-2 text-center text-[28px] font-semibold text-white break-words"
+    ></h1>
 
-#home {
-    position:fixed;
-    top:20px;
-    left:20px;
-    z-index:200;
-}
+    {{COMMON_SEARCH}}
 
-#home a {
-    display:block;
-    padding:50px 50px;
-    background:#000;
-    color:#fff;
-    border-radius:8px;
-    font-size:20px;
-    opacity:0.4;
-    text-decoration:none;
-}
-</style>
+    <ul>
+      {{RESULTS}}
+    </ul>
 
-</head>
+    <script>
+      const searchInput = document.getElementById("search");
+      const suggestions = document.getElementById("search-suggestions");
+      const backToTop = document.getElementById("back-to-top");
+      const allVideos = {{ALL_VIDEOS}};
 
-<body>
+      searchInput.addEventListener("input", () => {
+          const value = searchInput.value.trim().toLowerCase();
 
-<button id="back-to-top">↑</button>
+          suggestions.innerHTML = "";
 
-<div id="home">
-  <a href="{{HOME_PAGE}}">🏠</a>
-</div>
+          if (!value) {
+              return;
+          }
 
-<div id="search-container">
-    <input
-        id="search"
-        type="text"
-        placeholder="搜尋影片"
-        onkeydown="search(event)"
-    >
-    <div id="search-suggestions"></div>
-</div>
+          const results = allVideos.filter(video =>
+              video.name.toLowerCase().includes(value)
+          );
 
-<ul>
-{{RESULTS}}
-</ul>
+          for (const video of results) {
+              const div = document.createElement("div");
 
-<script>
-const searchInput = document.getElementById("search");
-const suggestions = document.getElementById("search-suggestions");
-const backToTop = document.getElementById("back-to-top");
-const allVideos = {{ALL_VIDEOS}};
+              div.className = "px-[10px] py-[6px] cursor-pointer hover:bg-[#444]";
 
-searchInput.addEventListener("input", () => {
-    const value = searchInput.value.trim().toLowerCase();
+              div.textContent = video.name;
 
-    suggestions.innerHTML = "";
+              div.onclick = () => {
+                  searchInput.value = video.name;
+                  sessionStorage.setItem("videoSearch", video.name);
+                  window.location.reload();
+              };
 
-    if (!value) {
-        return;
-    }
+              suggestions.appendChild(div);
+          }
+      });
 
-    const results = allVideos.filter(video =>
-        video.name.toLowerCase().includes(value)
-    );
+      function search(event) {
+          if (event.key !== "Enter") {
+              return;
+          }
 
-    for (const video of results) {
-        const div = document.createElement("div");
+          const value = document.getElementById("search").value.trim();
 
-        div.textContent = video.name;
+          if (!value) {
+              return;
+          }
 
-        div.onclick = () => {
-            searchInput.value = video.name;
-            sessionStorage.setItem("videoSearch", video.name);
-            window.location.reload();
-        };
+          sessionStorage.setItem("videoSearch", value);
+          window.location.href = "search.html";
+      }
 
-        suggestions.appendChild(div);
-    }
-});
+      const searchValue = sessionStorage.getItem("videoSearch") || "";
 
-function search(event) {
-    if (event.key !== "Enter") {
-        return;
-    }
+      document.getElementById("search-title").textContent = `搜尋：${searchValue}`;
+      searchInput.value = searchValue;
 
-    const value = document.getElementById("search").value.trim();
+      const results = allVideos.filter(video =>
+          video.name.toLowerCase().includes(searchValue.toLowerCase())
+      );
 
-    if (!value) {
-        return;
-    }
+      const list = document.querySelector("ul");
 
-    sessionStorage.setItem("videoSearch", value);
-    window.location.href = "search.html";
-}
+      for (const video of results) {
+          list.innerHTML += `
+              <li>
+                  <a href="${video.link}">
+                      <img class="video-thumb" src="${video.thumb}">
+                      <div class="item-name">${video.name}</div>
+                  </a>
+              </li>
+          `;
+      }
 
-const searchValue = sessionStorage.getItem("videoSearch") || "";
-
-const results = allVideos.filter(video =>
-    video.name.toLowerCase().includes(searchValue.toLowerCase())
-);
-
-const list = document.querySelector("ul");
-
-for (const video of results) {
-    list.innerHTML += `
-        <li>
-            <a href="${video.link}">
-                <img class="video-thumb" src="${video.thumb}">
-                <div class="item-name">${video.name}</div>
-            </a>
-        </li>
-    `;
-}
-
-backToTop.addEventListener("click", () => {
-    window.scrollTo({
-        top: 0,
-        behavior: "smooth"
-    });
-});
-</script>
-
-</body>
+      backToTop.addEventListener("click", () => {
+          window.scrollTo({
+              top: 0,
+              behavior: "smooth"
+          });
+      });
+    </script>
+  </body>
 </html>
