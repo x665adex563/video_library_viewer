@@ -136,27 +136,34 @@
       }
 
       async function waitForVideoDelete(requestId, handle, card) {
-          while (true) {
-              const status = await readCoverEditStatus(handle);
+          const indicator = document.getElementById("deleting-indicator");
+          indicator.classList.remove("hidden");
 
-              if (status.request_id === requestId) {
-                  if (status.status === "success") {
-                      card.remove();
+          try {
+              while (true) {
+                  const status = await readCoverEditStatus(handle);
 
-                      document.getElementById("delete-confirm").style.display = "none";
+                  if (status.request_id === requestId) {
+                      if (status.status === "success") {
+                          card.remove();
 
-                      selectedVideoPath = null;
+                          document.getElementById("delete-confirm").style.display = "none";
 
-                      showToast("影片已移至資源回收筒！");
-                      return;
+                          selectedVideoPath = null;
+
+                          showToast(`已刪除：${card.dataset.videoPath.split(/[/\\]/).pop()}`);
+                          return;
+                      }
+
+                      if (status.status === "error") {
+                          throw new Error(status.message || "影片刪除失敗");
+                      }
                   }
 
-                  if (status.status === "error") {
-                      throw new Error(status.message || "影片刪除失敗");
-                  }
+                  await new Promise((resolve) => setTimeout(resolve, 500));
               }
-
-              await new Promise((resolve) => setTimeout(resolve, 500));
+          } finally {
+              indicator.classList.add("hidden");
           }
       }
 
