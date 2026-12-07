@@ -387,53 +387,63 @@ def handle_command(uri):
             print(f"影片刪除失敗：{error}")
 
         else:
-            app_dir = os.path.dirname(os.path.abspath(__file__))
-            video_folder_name = os.path.basename(os.path.normpath(source_root))
-
-            viewer_folder = os.path.join(
-                app_dir,
-                "_preview_image_editor_output",
-                video_folder_name,
-            )
-
-            html_folder = os.path.join(viewer_folder, "html")
-            cover_folder = os.path.join(viewer_folder, "covers")
-
-            relative_folder = os.path.relpath(
-                os.path.dirname(video_path),
-                source_root,
-            )
-
-            video_name = os.path.basename(video_path)
-
-            html_path = os.path.join(
-                html_folder,
-                relative_folder,
-                video_to_html_name(video_name),
-            )
-
-            cover_path = video_to_cover_path(
-                video_path,
-                cover_folder,
-                source_root,
-            )
-
             try:
+                # 重新生成影片庫 HTML
+                rebuild_video_library(source_root)
+
+                app_dir = os.path.dirname(os.path.abspath(__file__))
+                video_folder_name = os.path.basename(os.path.normpath(source_root))
+
+                viewer_folder = os.path.join(
+                    app_dir,
+                    "_preview_image_editor_output",
+                    video_folder_name,
+                )
+
+                html_folder = os.path.join(viewer_folder, "html")
+                cover_folder = os.path.join(viewer_folder, "covers")
+
+                relative_folder = os.path.relpath(
+                    os.path.dirname(video_path),
+                    source_root,
+                )
+
+                video_name = os.path.basename(video_path)
+
+                html_path = os.path.join(
+                    html_folder,
+                    relative_folder,
+                    video_to_html_name(video_name),
+                )
+
+                cover_path = video_to_cover_path(
+                    video_path,
+                    cover_folder,
+                    source_root,
+                )
+
+                # 清除已刪除影片的 HTML 與封面
                 if os.path.exists(html_path):
                     os.remove(html_path)
 
                 if os.path.exists(cover_path):
                     os.remove(cover_path)
 
+                status = {
+                    "request_id": request_id,
+                    "status": "success",
+                }
+
+                print(f"影片已移至資源回收筒：{video_path}")
+
             except Exception as error:
-                print(f"附屬檔案清理失敗：{error}")
+                status = {
+                    "request_id": request_id,
+                    "status": "error",
+                    "message": str(error),
+                }
 
-            status = {
-                "request_id": request_id,
-                "status": "success",
-            }
-
-            print(f"影片已移至資源回收筒：{video_path}")
+                print(f"影片刪除後重建失敗：{error}")
 
         app_dir = os.path.dirname(os.path.abspath(__file__))
         status_path = os.path.join(app_dir, "_cover_edit_status.json")

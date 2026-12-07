@@ -29,28 +29,28 @@ def build_video_list_item(
     video_path,
     source_root,
 ):
-    return f"""<li class="video-card"
+    return f"""<li class="video-card relative w-[240px] bg-[#111] rounded-lg overflow-hidden text-center"
                     data-video-path="{escape(os.path.abspath(video_path), quote=True)}"
                     data-source-root="{escape(os.path.abspath(source_root), quote=True)}">
-  <button class="card-menu-button" type="button">⋮</button>
-    <div class="card-menu">
-      <button class="change-cover-button" type="button">更改封面圖</button>
-      <button class="move-video-button" type="button">移動</button>
-      <button class="delete-video-button" type="button">刪除影片</button>
+  <button class="card-menu-button absolute top-[6px] right-[6px] z-10 w-8 h-8 border-0 rounded-md bg-black/35 text-white text-[22px] cursor-pointer" type="button">⋮</button>
+    <div class="card-menu hidden absolute top-[42px] right-[6px] z-10 bg-[#222] border border-[#444] rounded-md p-1">
+      <button class="change-cover-button px-3 py-2 border-0 bg-transparent text-white cursor-pointer whitespace-nowrap text-base hover:bg-[#444]" type="button">更改封面圖</button>
+      <button class="move-video-button block w-full px-3 py-2 text-left font-[inherit] text-white bg-transparent border-0 cursor-pointer hover:bg-[#444]" type="button">移動</button>
+      <button class="delete-video-button block w-full px-3 py-2 text-left font-[inherit] text-[#ff4d4f] bg-transparent border-0 cursor-pointer hover:bg-transparent hover:text-[#ff7875]" type="button">刪除影片</button>
     </div>
   <a href="{relative_path(html_file, page)}">
-    <img class="video-thumb" src="{relative_path(html_file, cover_path)}">
-    <div class="item-name">{video_name}</div>
+    <img class="video-thumb w-full aspect-video object-cover bg-black" src="{relative_path(html_file, cover_path)}">
+    <div class="item-name my-[6px] text-sm text-white">{video_name}</div>
   </a>
 </li>
 """
 
 
 def build_folder_list_item(child_html, folder_name):
-    return f"""<li>
+    return f"""<li class="w-[240px] bg-[#111] rounded-lg overflow-hidden text-center">
   <a href="{child_html}">
-    <div class="folder-thumb">📁</div>
-    <div class="item-name">{folder_name}</div>
+    <div class="folder-thumb w-full aspect-video flex items-center justify-center text-[36px] bg-[#111] text-white">📁</div>
+    <div class="item-name my-[6px] text-sm text-white">{folder_name}</div>
   </a>
 </li>
 """
@@ -70,6 +70,29 @@ def build_chapter_page_html(
 
     with open(template_path, "r", encoding="utf-8") as f:
         html = f.read()
+
+    partial_path = (
+        Path(__file__).parent.parent
+        / "html_templates"
+        / "partials"
+        / "common_controls.html"
+    )
+
+    with open(partial_path, "r", encoding="utf-8") as f:
+        common_controls = f.read()
+
+    html = html.replace("{{COMMON_CONTROLS}}", common_controls)
+    search_partial_path = (
+        Path(__file__).parent.parent
+        / "html_templates"
+        / "partials"
+        / "common_search.html"
+    )
+
+    with open(search_partial_path, "r", encoding="utf-8") as f:
+        common_search = f.read()
+
+    html = html.replace("{{COMMON_SEARCH}}", common_search)
 
     html = html.replace("{{TITLE}}", folder_name)
     html = html.replace("{{CONTENT}}", content)
@@ -225,11 +248,14 @@ def generate_index_html(
         SOURCE_ROOT,
     )
 
+    css_path = Path(__file__).parent.parent / "css" / "output.css"
+
     search_html = build_search_page_html(
         "搜尋結果",
         index_name,
         video_search_data,
         "",
+        relative_path(search_file, css_path),
     )
 
     with open(search_file, "w", encoding="utf-8") as f:
@@ -238,6 +264,7 @@ def generate_index_html(
     html = build_index_page_html(
         folder_name,
         video_search_data,
+        relative_path(html_file, css_path),
     )
 
     with open(html_file, "w", encoding="utf-8") as f:

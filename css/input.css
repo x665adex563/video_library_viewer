@@ -1,3 +1,4 @@
 @import "tailwindcss";
 
-@source "../html_templates/chapter_page.html";
+@source "../html_templates";
+@source "../core";

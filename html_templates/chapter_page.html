@@ -4,265 +4,16 @@
     <meta charset="UTF-8" />
     <title>{{TITLE}}</title>
     <link rel="stylesheet" href="{{CSS_LINK}}" />
-    <style>
-      body {
-        background: #000;
-        color: #fff;
-        font-family: sans-serif;
-      }
-
-      ul {
-        list-style: none;
-        padding: 20px;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 15px;
-      }
-
-      li {
-        width: 240px;
-        background: #111;
-        border-radius: 8px;
-        overflow: hidden;
-        text-align: center;
-      }
-
-      .video-thumb {
-        width: 100%;
-        aspect-ratio: 16/9;
-        object-fit: cover;
-        background: #000;
-      }
-
-      .folder-thumb {
-        width: 100%;
-        aspect-ratio: 16/9;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 36px;
-        background: #111;
-        color: #fff;
-      }
-
-      #search-suggestions div {
-        padding: 6px 10px;
-        cursor: pointer;
-      }
-
-      #search-suggestions div:hover {
-        background: #444;
-      }
-
-      #back-to-top {
-        position: fixed;
-        bottom: 20px;
-        right: 20px;
-        width: 80px;
-        height: 80px;
-        background: #111;
-        color: #524d5e;
-        border: none;
-        border-radius: 12px;
-        font-size: 28px;
-      }
-
-      #back-to-top:hover {
-        background: rgba(255, 255, 255, 0.3);
-        color: rgba(0, 0, 0, 0.35);
-        cursor: pointer;
-      }
-
-      .item-name {
-        margin: 6px 0;
-        font-size: 14px;
-        color: #fff;
-      }
-
-      .video-card {
-        position: relative;
-      }
-
-      .card-menu-button {
-        position: absolute;
-        top: 6px;
-        right: 6px;
-        z-index: 10;
-        width: 32px;
-        height: 32px;
-        border: none;
-        border-radius: 6px;
-        background: rgba(0, 0, 0, 0.35);
-        color: #fff;
-        font-size: 22px;
-        cursor: pointer;
-      }
-
-      .card-menu {
-        display: none;
-        position: absolute;
-        top: 42px;
-        right: 6px;
-        z-index: 10;
-        background: #222;
-        border: 1px solid #444;
-        border-radius: 6px;
-        padding: 4px;
-      }
-
-      .card-menu.open {
-        display: block;
-      }
-
-      .change-cover-button {
-        padding: 8px 12px;
-        border: none;
-        background: transparent;
-        color: #fff;
-        cursor: pointer;
-        white-space: nowrap;
-        font-size: 16px;
-      }
-
-      .change-cover-button:hover {
-        background: #444;
-      }
-
-      .move-video-button {
-        display: block;
-        width: 100%;
-        padding: 8px 12px;
-        text-align: left;
-        font: inherit;
-        color: #fff;
-        background: transparent;
-        border: none;
-        cursor: pointer;
-      }
-
-      .move-video-button:hover {
-        background: #444;
-      }
-
-      .delete-video-button {
-        display: block;
-        width: 100%;
-        padding: 8px 12px;
-        text-align: left;
-        font: inherit;
-        color: #ff4d4f;
-        background: transparent;
-        border: none;
-        cursor: pointer;
-      }
-
-      .delete-video-button:hover {
-        background: transparent;
-        color: #ff7875;
-      }
-
-      #toast {
-        position: fixed;
-        top: 20px;
-        left: 50%;
-        z-index: 20000;
-        padding: 16px 20px;
-        max-width: min(900px, calc(100vw - 48px));
-        box-sizing: border-box;
-        border-radius: 8px;
-        background: #222;
-        color: #fff;
-        font-size: 16px;
-        opacity: 0;
-        transform: translate(-50%, 0);
-        transition:
-          opacity 0.25s ease,
-          transform 0.25s ease;
-        pointer-events: none;
-      }
-
-      #toast.show {
-        opacity: 1;
-        transform: translate(-50%, 0);
-      }
-
-      #moving-indicator {
-        display: none;
-        position: fixed;
-        top: 20px;
-        left: 50%;
-        z-index: 20000;
-        padding: 10px 20px;
-        border-radius: 8px;
-        background: #222;
-        color: #fff;
-        font-size: 16px;
-        transform: translateX(-50%);
-      }
-
-      #moving-indicator.show {
-        display: block;
-      }
-
-      #delete-confirm {
-        position: fixed;
-        inset: 0;
-        z-index: 20001;
-        align-items: center;
-        justify-content: center;
-        padding-bottom: 15vh;
-        box-sizing: border-box;
-        background: rgba(0, 0, 0, 0.45);
-      }
-
-      #delete-confirm-box {
-        width: 320px;
-        padding: 20px;
-        background: #222;
-        border: 1px solid #444;
-        border-radius: 8px;
-        color: #fff;
-        text-align: center;
-      }
-
-      #delete-confirm-message {
-        margin-top: 4px;
-        margin-bottom: 12px;
-      }
-
-      #delete-confirm button {
-        margin: 8px 4px 0;
-        padding: 8px 12px;
-        border: none;
-        border-radius: 5px;
-        cursor: pointer;
-        color: #fff;
-        background: #444;
-        display: inline-block;
-      }
-
-      #delete-confirm-ok {
-        background: #b83232 !important;
-      }
-
-      #delete-confirm-ok:hover {
-        background: #d9363e !important;
-      }
-    </style>
+    <style></style>
   </head>
-  <body>
-    <button id="back-to-top">↑</button>
+  <body class="bg-black text-white font-sans">
+    {{COMMON_CONTROLS}}
 
-    <div id="toast"></div>
-
-    <div id="moving-indicator">移動中...</div>
-
-    <div id="delete-confirm" style="display: none">
-      <div id="delete-confirm-box">
-        <p id="delete-confirm-message"></p>
-        <button id="delete-confirm-cancel">取消</button>
-        <button id="delete-confirm-ok">移至資源回收筒</button>
-      </div>
+    <div
+      id="moving-indicator"
+      class="hidden fixed top-5 left-1/2 z-[20000] px-5 py-[10px] rounded-lg bg-[#222] text-white text-base -translate-x-1/2"
+    >
+      移動中...
     </div>
 
     <div id="back" class="fixed top-5 left-5 z-[1000]">
@@ -280,25 +31,25 @@
       {{TITLE}}
     </h1>
 
-    <div
-      id="search-container"
-      class="relative mx-auto mb-5 flex h-[34px] w-full items-center justify-center"
-    >
-      <input
-        id="search"
-        class="h-[34px] w-[280px] box-border rounded-md border border-[#444] bg-white px-3 py-2 text-[14px] text-black"
-        type="text"
-        placeholder="搜尋影片"
-        onkeydown="search(event)"
-      />
-
-      <div
-        id="search-suggestions"
-        class="mx-auto w-[280px] max-h-[150px] overflow-y-auto bg-[#222] text-white rounded-[6px] absolute left-1/2 -translate-x-1/2 z-[500] text-[14px]"
-      ></div>
-    </div>
+    {{COMMON_SEARCH}}
 
     <script>
+      const scrollKey = `scroll:${window.location.pathname}`;
+
+      const savedScrollY = sessionStorage.getItem(scrollKey);
+
+      if (savedScrollY !== null) {
+        window.addEventListener("pageshow", () => {
+            requestAnimationFrame(() => {
+                window.scrollTo(0, Number(savedScrollY));
+            });
+        }, { once: true });
+      }
+
+      window.addEventListener("pagehide", () => {
+          sessionStorage.setItem(scrollKey, window.scrollY);
+      });
+
       const toastMessage = sessionStorage.getItem("videoViewerToast");
 
       if (toastMessage) {
@@ -306,10 +57,10 @@
 
           const toast = document.getElementById("toast");
           toast.textContent = toastMessage;
-          toast.className = "show success";
+          toast.classList.add("opacity-100");
 
           setTimeout(() => {
-              toast.className = "";
+            toast.classList.remove("opacity-100");
           }, 2500);
       }
 
@@ -401,27 +152,34 @@
       }
 
       async function waitForVideoDelete(requestId, handle, card) {
-          while (true) {
-              const status = await readCoverEditStatus(handle);
+          const indicator = document.getElementById("deleting-indicator");
+          indicator.classList.remove("hidden");
 
-              if (status.request_id === requestId) {
-                  if (status.status === "success") {
-                      card.remove();
+          try {
+              while (true) {
+                  const status = await readCoverEditStatus(handle);
 
-                      document.getElementById("delete-confirm").style.display = "none";
+                  if (status.request_id === requestId) {
+                      if (status.status === "success") {
+                          card.remove();
 
-                      selectedVideoPath = null;
+                          document.getElementById("delete-confirm").style.display = "none";
 
-                      showToast("影片已移至資源回收筒！");
-                      return;
+                          selectedVideoPath = null;
+
+                          showToast(`已刪除：${card.dataset.videoPath.split(/[/\\]/).pop()}`);
+                          return;
+                      }
+
+                      if (status.status === "error") {
+                          throw new Error(status.message || "影片刪除失敗");
+                      }
                   }
 
-                  if (status.status === "error") {
-                      throw new Error(status.message || "影片刪除失敗");
-                  }
+                  await new Promise((resolve) => setTimeout(resolve, 500));
               }
-
-              await new Promise((resolve) => setTimeout(resolve, 500));
+          } finally {
+              indicator.classList.add("hidden");
           }
       }
 
@@ -449,7 +207,7 @@
 
       async function handleVideoMove(card) {
           try {
-              document.getElementById("moving-indicator").classList.add("show");
+              document.getElementById("moving-indicator").classList.remove("hidden");
 
               const handle = await getAuthorizedStatusHandle();
               const requestId = crypto.randomUUID();
@@ -480,7 +238,7 @@
 
               showToast(error.message, "error");
           } finally {
-              document.getElementById("moving-indicator").classList.remove("show");
+              document.getElementById("moving-indicator").classList.add("hidden");
           }
       }
 
@@ -546,13 +304,13 @@
               const card = menuButton.closest(".video-card");
               const menu = card.querySelector(".card-menu");
 
-              document.querySelectorAll(".card-menu.open").forEach((item) => {
+              document.querySelectorAll(".card-menu:not(.hidden)").forEach((item) => {
                   if (item !== menu) {
-                      item.classList.remove("open");
+                      item.classList.add("hidden");
                   }
               });
 
-              menu.classList.toggle("open");
+              menu.classList.toggle("hidden");
               return;
           }
 
@@ -595,8 +353,8 @@
               return;
           }
 
-          document.querySelectorAll(".card-menu.open").forEach((menu) => {
-              menu.classList.remove("open");
+          document.querySelectorAll(".card-menu:not(.hidden)").forEach((menu) => {
+              menu.classList.add("hidden");
           });
       });
 
@@ -641,7 +399,7 @@
       });
     </script>
 
-    <ul>
+    <ul class="list-none p-5 flex flex-wrap gap-[15px]">
       {{CONTENT}}
     </ul>
   </body>

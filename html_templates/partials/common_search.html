@@ -1,0 +1,13 @@
+<div id="search-container" class="relative w-[280px] mx-auto mb-[12px]">
+  <input
+    id="search"
+    class="block w-[280px] p-2 px-3 bg-white text-black rounded-md border border-[#444]"
+    type="text"
+    placeholder="搜尋影片"
+    onkeydown="search(event)"
+  />
+  <div
+    id="search-suggestions"
+    class="absolute top-full left-0 w-full max-h-[150px] overflow-y-auto bg-[#222] text-white z-[1000]"
+  ></div>
+</div>

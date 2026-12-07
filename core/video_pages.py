@@ -53,6 +53,7 @@ def build_video_page_html(
     back_link,
     video_path,
     source_root,
+    css_link,
 ):
     template_path = Path(__file__).parent.parent / "html_templates" / "video_page.html"
 
@@ -66,6 +67,7 @@ def build_video_page_html(
     html = html.replace("{back_link}", back_link)
     html = html.replace("__VIDEO_PATH_JSON__", json.dumps(video_path))
     html = html.replace("__SOURCE_ROOT_JSON__", json.dumps(source_root))
+    html = html.replace("{{CSS_LINK}}", css_link)
 
     return html
 
@@ -124,6 +126,8 @@ def generate_video_page(
 
             cover_path = default_cover
 
+    css_path = Path(__file__).parent.parent / "css" / "output.css"
+    css_link = relative_path(html_file, css_path)
     rel_video_path = relative_path(html_file, video_path)
 
     video_list_json = build_video_list(
@@ -144,6 +148,7 @@ def generate_video_page(
         relative_path(html_file, parent_html),
         video_path,
         SOURCE_ROOT,
+        css_link,
     )
 
     with open(html_file, "w", encoding="utf-8") as f:
