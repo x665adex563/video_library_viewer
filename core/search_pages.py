@@ -12,6 +12,18 @@ def build_index_page_html(folder_name, video_search_data, css_link):
     with open(template_path, "r", encoding="utf-8") as f:
         html = f.read()
 
+    partial_path = (
+        Path(__file__).parent.parent
+        / "html_templates"
+        / "partials"
+        / "common_controls.html"
+    )
+
+    with open(partial_path, "r", encoding="utf-8") as f:
+        common_controls = f.read()
+
+    html = html.replace("{{COMMON_CONTROLS}}", common_controls)
+
     html = html.replace("{folder_name}", folder_name)
     html = html.replace("{{ALL_VIDEOS}}", video_search_data)
     html = html.replace("{{CSS_LINK}}", css_link)
