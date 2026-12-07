@@ -185,6 +185,9 @@
   .relative {
     position: relative;
   }
+  .inset-0 {
+    inset: 0px;
+  }
   .top-5 {
     top: calc(var(--spacing) * 5);
   }
@@ -230,8 +233,17 @@
   .z-\[1000\] {
     z-index: 1000;
   }
+  .z-\[20001\] {
+    z-index: 20001;
+  }
+  .mx-1 {
+    margin-inline: var(--spacing);
+  }
   .mx-auto {
     margin-inline: auto;
+  }
+  .my-2 {
+    margin-block: calc(var(--spacing) * 2);
   }
   .my-\[6px\] {
     margin-block: 6px;
@@ -244,6 +256,9 @@
   }
   .mb-1 {
     margin-bottom: var(--spacing);
+  }
+  .mb-3 {
+    margin-bottom: calc(var(--spacing) * 3);
   }
   .mb-5 {
     margin-bottom: calc(var(--spacing) * 5);
@@ -259,6 +274,9 @@
   }
   .flex {
     display: flex;
+  }
+  .inline-block {
+    display: inline-block;
   }
   .aspect-video {
     aspect-ratio: var(--aspect-video);
@@ -280,6 +298,9 @@
   }
   .w-20 {
     width: calc(var(--spacing) * 20);
+  }
+  .w-80 {
+    width: calc(var(--spacing) * 80);
   }
   .w-\[240px\] {
     width: 240px;
@@ -356,6 +377,12 @@
   .bg-\[\#222\] {
     background-color: #222;
   }
+  .bg-\[\#444\] {
+    background-color: #444;
+  }
+  .bg-\[\#b83232\] {
+    background-color: #b83232;
+  }
   .bg-black {
     background-color: var(--color-black);
   }
@@ -363,6 +390,12 @@
     background-color: color-mix(in srgb, #000 35%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
       background-color: color-mix(in oklab, var(--color-black) 35%, transparent);
+    }
+  }
+  .bg-black\/45 {
+    background-color: color-mix(in srgb, #000 45%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-black) 45%, transparent);
     }
   }
   .bg-transparent {
@@ -400,6 +433,9 @@
   }
   .py-\[6px\] {
     padding-block: 6px;
+  }
+  .pb-\[15vh\] {
+    padding-bottom: 15vh;
   }
   .text-center {
     text-align: center;
@@ -492,6 +528,9 @@
     }
     .hover\:bg-\[\#222222\]:hover {
       background-color: #222222;
+    }
+    .hover\:bg-\[\#d9363e\]:hover {
+      background-color: #d9363e;
     }
     .hover\:bg-transparent:hover {
       background-color: transparent;
