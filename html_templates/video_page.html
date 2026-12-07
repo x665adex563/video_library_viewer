@@ -631,8 +631,19 @@
         }
       }
       fullscreenBtn.addEventListener("click", toggleFullscreen);
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && isFakeFullscreen) toggleFullscreen();
+      document.addEventListener("fullscreenchange", () => {
+        isFakeFullscreen = !!document.fullscreenElement;
+
+        playerWrapper.classList.toggle("fake-fullscreen", isFakeFullscreen);
+
+        if (isFakeFullscreen) {
+          showControls(500);
+        } else {
+          hideControls();
+          showCursor();
+          listDiv.style.opacity = "0";
+          listDiv.style.pointerEvents = "none";
+        }
       });
       document.addEventListener("mousemove", () => {
         showControls();
