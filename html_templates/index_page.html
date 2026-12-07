@@ -5,30 +5,6 @@
 <title>{folder_name}</title>
 <link rel="stylesheet" href="{{CSS_LINK}}">
 <style>
-ul {
-    list-style: none;
-    padding: 20px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 15px;
-}
-
-#search-container {
-    position: relative;
-    width: 280px;
-    margin: 100px auto 12px auto;
-}
-
-#search {
-    display: block;
-    width: 280px;
-    padding: 8px 12px;
-    background: #fff;
-    color: #000;
-    border-radius: 6px;
-    border: 1px solid #444;
-}
-
 #search-suggestions {
     position: absolute;
     top: 100%;
@@ -233,9 +209,10 @@ ul {
   </div>
 </div>
 
-<div id="search-container">
+<div id="search-container" class="relative w-[280px] mx-auto mt-[100px] mb-[12px]">
     <input
         id="search"
+        class="block w-[280px] p-2 px-3 bg-white text-black rounded-md border border-[#444]"
         type="text"
         placeholder="搜尋影片"
         onkeydown="search(event)"
@@ -243,7 +220,7 @@ ul {
     <div id="search-suggestions"></div>
 </div>
 
-<ul>
+<ul class="list-none p-5 flex flex-wrap gap-[15px]">
 
 <script>
 const toastMessage = sessionStorage.getItem("videoViewerToast");
