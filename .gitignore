@@ -2,3 +2,5 @@ _preview_image_editor_output/
 333/
 ffmpeg/
 __pycache__/
+_cover_edit_status.json
+_cover_edit_status.json.tmp

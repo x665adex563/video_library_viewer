@@ -126,10 +126,86 @@
         opacity: 0.6;
         text-decoration: none;
       }
+
+      .video-card {
+        position: relative;
+      }
+
+      .card-menu-button {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        z-index: 10;
+        width: 32px;
+        height: 32px;
+        border: none;
+        border-radius: 6px;
+        background: rgba(0, 0, 0, 0.35);
+        color: #fff;
+        font-size: 22px;
+        cursor: pointer;
+      }
+
+      .card-menu {
+        display: none;
+        position: absolute;
+        top: 42px;
+        right: 6px;
+        z-index: 10;
+        background: #222;
+        border: 1px solid #444;
+        border-radius: 6px;
+        padding: 4px;
+      }
+
+      .card-menu.open {
+        display: block;
+      }
+
+      .change-cover-button {
+        padding: 8px 12px;
+        border: none;
+        background: transparent;
+        color: #fff;
+        cursor: pointer;
+        white-space: nowrap;
+        font-size: 16px;
+      }
+
+      .change-cover-button:hover {
+        background: #444;
+      }
+
+      #toast {
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        z-index: 20000;
+        padding: 16px 20px;
+        max-width: min(900px, calc(100vw - 48px));
+        box-sizing: border-box;
+        border-radius: 8px;
+        background: #222;
+        color: #fff;
+        font-size: 16px;
+        opacity: 0;
+        transform: translate(-50%, 0);
+        transition:
+          opacity 0.25s ease,
+          transform 0.25s ease;
+        pointer-events: none;
+      }
+
+      #toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
     </style>
   </head>
   <body>
     <button id="back-to-top">↑</button>
+
+    <div id="toast"></div>
 
     <div id="back">
       <a href="{{BACK_LINK}}">←</a>
@@ -146,6 +222,20 @@
     </div>
 
     <script>
+      const toastMessage = sessionStorage.getItem("videoViewerToast");
+
+      if (toastMessage) {
+          sessionStorage.removeItem("videoViewerToast");
+
+          const toast = document.getElementById("toast");
+          toast.textContent = toastMessage;
+          toast.className = "show success";
+
+          setTimeout(() => {
+              toast.className = "";
+          }, 2500);
+      }
+
       const searchInput = document.getElementById("search");
       const suggestions = document.getElementById("search-suggestions");
       const backToTop = document.getElementById("back-to-top");
@@ -198,6 +288,43 @@
           window.scrollTo({
               top: 0,
               behavior: "smooth"
+          });
+      });
+
+      document.addEventListener("click", (event) => {
+          const menuButton = event.target.closest(".card-menu-button");
+          const changeButton = event.target.closest(".change-cover-button");
+
+          if (menuButton) {
+              const card = menuButton.closest(".video-card");
+              const menu = card.querySelector(".card-menu");
+
+              document.querySelectorAll(".card-menu.open").forEach((item) => {
+                  if (item !== menu) {
+                      item.classList.remove("open");
+                  }
+              });
+
+              menu.classList.toggle("open");
+              return;
+          }
+
+          if (changeButton) {
+              event.preventDefault();
+              event.stopPropagation();
+
+              const card = changeButton.closest(".video-card");
+              const videoLink = card.querySelector("a");
+              const url = new URL(videoLink.href);
+
+              url.searchParams.set("edit-cover", "1");
+
+              window.location.href = url.href;
+              return;
+          }
+
+          document.querySelectorAll(".card-menu.open").forEach((menu) => {
+              menu.classList.remove("open");
           });
       });
     </script>

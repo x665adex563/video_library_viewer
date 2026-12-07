@@ -51,6 +51,8 @@ def build_video_page_html(
     rel_video_path,
     video_list_json,
     back_link,
+    video_path,
+    source_root,
 ):
     template_path = Path(__file__).parent.parent / "html_templates" / "video_page.html"
 
@@ -62,6 +64,8 @@ def build_video_page_html(
     html = html.replace("{rel_video_path}", rel_video_path)
     html = html.replace("__VIDEO_LIST_JSON__", video_list_json)
     html = html.replace("{back_link}", back_link)
+    html = html.replace("__VIDEO_PATH_JSON__", json.dumps(video_path))
+    html = html.replace("__SOURCE_ROOT_JSON__", json.dumps(source_root))
 
     return html
 
@@ -107,12 +111,18 @@ def generate_video_page(
         cover_path = default_cover
     else:
         # 生成封面
-        generate_video_cover(
-            video_path,
-            cover_path,
-            ffmpeg_exe,
-            cancel_state,
-        )
+        try:
+            generate_video_cover(
+                video_path,
+                cover_path,
+                ffmpeg_exe,
+                cancel_state,
+            )
+        except Exception:
+            if os.path.exists(cover_path):
+                os.remove(cover_path)
+
+            cover_path = default_cover
 
     rel_video_path = relative_path(html_file, video_path)
 
@@ -132,6 +142,8 @@ def generate_video_page(
         rel_video_path,
         video_list_json,
         relative_path(html_file, parent_html),
+        video_path,
+        SOURCE_ROOT,
     )
 
     with open(html_file, "w", encoding="utf-8") as f:

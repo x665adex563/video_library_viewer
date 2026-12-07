@@ -21,7 +21,11 @@ VIDEO_EXTENSIONS = (".mp4", ".mkv", ".webm", ".avi", ".mov")
 # 影片播放頁
 # --------------------
 def build_video_list_item(html_file, page, cover_path, video_name):
-    return f"""<li>
+    return f"""<li class="video-card">
+  <button class="card-menu-button" type="button">⋮</button>
+  <div class="card-menu">
+    <button class="change-cover-button" type="button">更改封面圖</button>
+  </div>
   <a href="{relative_path(html_file, page)}">
     <img class="video-thumb" src="{relative_path(html_file, cover_path)}">
     <div class="item-name">{video_name}</div>

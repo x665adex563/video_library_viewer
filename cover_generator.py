@@ -6,6 +6,35 @@ COVER_WIDTH = 320
 COVER_HEIGHT = 180
 
 
+def get_video_duration(video_path, ffmpeg_exe):
+    ffprobe_exe = os.path.join(
+        os.path.dirname(ffmpeg_exe),
+        "ffprobe.exe",
+    )
+
+    if not os.path.exists(ffprobe_exe):
+        ffprobe_exe = "ffprobe"
+
+    result = subprocess.run(
+        [
+            ffprobe_exe,
+            "-v",
+            "error",
+            "-show_entries",
+            "format=duration",
+            "-of",
+            "default=noprint_wrappers=1:nokey=1",
+            video_path,
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+    )
+
+    return float(result.stdout.strip())
+
+
 # --------------------
 # 掃描是否有封面圖
 # --------------------
@@ -51,11 +80,14 @@ def generate_video_cover(
     else:
         ffmpeg_cmd = "ffmpeg"
 
+    duration = get_video_duration(video_path, ffmpeg_exe)
+    timestamp = min(duration * 0.2, COVER_CAPTURE_TIME)
+
     subprocess.run(
         [
             ffmpeg_cmd,
             "-ss",
-            str(COVER_CAPTURE_TIME),
+            str(timestamp),
             "-i",
             video_path,
             "-frames:v",
@@ -68,7 +100,40 @@ def generate_video_cover(
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         creationflags=subprocess.CREATE_NO_WINDOW,
+        check=True,
     )
+
+
+def replace_video_cover(video_path, cover_path, timestamp, ffmpeg_exe):
+    if os.path.exists(ffmpeg_exe):
+        ffmpeg_cmd = ffmpeg_exe
+    else:
+        ffmpeg_cmd = "ffmpeg"
+
+    temp_cover_path = f"{cover_path}.tmp.jpg"
+
+    subprocess.run(
+        [
+            ffmpeg_cmd,
+            "-y",
+            "-ss",
+            str(timestamp),
+            "-i",
+            video_path,
+            "-frames:v",
+            "1",
+            "-vf",
+            f"scale={COVER_WIDTH}:{COVER_HEIGHT}:force_original_aspect_ratio=decrease,"
+            f"pad={COVER_WIDTH}:{COVER_HEIGHT}:(ow-iw)/2:(oh-ih)/2:black",
+            temp_cover_path,
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+        check=True,
+    )
+
+    os.replace(temp_cover_path, cover_path)
 
 
 def video_to_cover_path(video_path, cover_folder, source_root=None):

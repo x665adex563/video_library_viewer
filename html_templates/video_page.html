@@ -152,6 +152,43 @@
         text-align: center;
       }
 
+      #cover-edit-actions {
+        display: none;
+        position: absolute;
+        top: 35%;
+        left: 50%;
+        transform: translateX(-50%);
+        gap: 16px;
+        z-index: 20;
+      }
+
+      #cover-edit-hint {
+        display: none;
+        position: absolute;
+        top: 35%;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 20;
+        color: rgba(255, 255, 255, 0.55);
+        font-size: 20px;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+
+      #cover-edit-actions button {
+        padding: 12px 28px;
+        border: none;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.75);
+        color: #fff;
+        font-size: 20px;
+        cursor: pointer;
+      }
+
+      #cover-edit-actions button:hover {
+        background: #444;
+      }
+
       #video-list {
         position: fixed;
         top: 0;
@@ -214,6 +251,31 @@
         -webkit-box-orient: vertical;
         overflow: hidden;
       }
+
+      #toast {
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        z-index: 20000;
+        padding: 16px 20px;
+        max-width: min(900px, calc(100vw - 48px));
+        box-sizing: border-box;
+        border-radius: 8px;
+        background: #222;
+        color: #fff;
+        font-size: 16px;
+        opacity: 0;
+        transform: translate(-50%, 0);
+        transition:
+          opacity 0.25s ease,
+          transform 0.25s ease;
+        pointer-events: none;
+      }
+
+      #toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
     </style>
   </head>
   <body>
@@ -228,6 +290,11 @@
         preload="metadata"
       ></video>
       <div id="video-title">{video_name}</div>
+      <div id="cover-edit-hint">找到喜歡的畫面後，按下暫停即可選擇</div>
+      <div id="cover-edit-actions">
+        <button id="cover-edit-back">返回</button>
+        <button id="cover-edit-confirm">更換</button>
+      </div>
       <div id="controls">
         <span id="current-time">0:00</span> / <span id="total-time">0:00</span>
         <input type="range" id="progress" min="0" value="0" />
@@ -248,7 +315,131 @@
 
     <div id="video-list"></div>
 
+    <div id="toast"></div>
+
     <script>
+      const isCoverEditMode =
+        new URLSearchParams(window.location.search).get("edit-cover") === "1";
+
+      const STATUS_DB_NAME = "video-viewer";
+      const STATUS_STORE_NAME = "settings";
+      const STATUS_HANDLE_KEY = "cover-edit-directory";
+
+      function openStatusDB() {
+        return new Promise((resolve, reject) => {
+          const request = indexedDB.open(STATUS_DB_NAME, 1);
+
+          request.onupgradeneeded = () => {
+            request.result.createObjectStore(STATUS_STORE_NAME);
+          };
+
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      }
+
+      async function saveStatusHandle(handle) {
+        const db = await openStatusDB();
+
+        return new Promise((resolve, reject) => {
+          const transaction = db.transaction(STATUS_STORE_NAME, "readwrite");
+
+          transaction
+            .objectStore(STATUS_STORE_NAME)
+            .put(handle, STATUS_HANDLE_KEY);
+
+          transaction.oncomplete = () => resolve();
+          transaction.onerror = () => reject(transaction.error);
+        });
+      }
+
+      async function getStatusHandle() {
+        const db = await openStatusDB();
+
+        return new Promise((resolve, reject) => {
+          const transaction = db.transaction(STATUS_STORE_NAME, "readonly");
+          const request = transaction
+            .objectStore(STATUS_STORE_NAME)
+            .get(STATUS_HANDLE_KEY);
+
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      }
+
+      async function getAuthorizedStatusHandle() {
+        let handle = await getStatusHandle();
+
+        let permission = handle
+          ? await handle.queryPermission({ mode: "read" })
+          : "prompt";
+
+        if (permission !== "granted") {
+          handle = await window.showDirectoryPicker({
+            id: "video-library-viewer",
+            mode: "read",
+            ...(handle ? { startIn: handle } : {}),
+          });
+
+          if (handle.name !== "video_library_viewer") {
+            throw new Error("請選擇 video_library_viewer 專案根目錄");
+          }
+
+          await saveStatusHandle(handle);
+        }
+
+        const statusHandle = await handle.getFileHandle(
+          "_cover_edit_status.json",
+        );
+
+        return statusHandle;
+      }
+
+      async function readCoverEditStatus(handle) {
+        const file = await handle.getFile();
+        const content = await file.text();
+
+        return JSON.parse(content);
+      }
+
+      function showToast(message, type = "success", duration = 2500) {
+        const toast = document.getElementById("toast");
+
+        toast.textContent = message;
+        toast.className = `show ${type}`;
+
+        setTimeout(() => {
+          toast.className = "";
+        }, duration);
+      }
+
+      async function waitForCoverEdit(requestId, handle) {
+        while (true) {
+          const status = await readCoverEditStatus(handle);
+
+          if (status.request_id === requestId) {
+            if (status.status === "success") {
+              sessionStorage.setItem("videoViewerToast", "封面替換成功！");
+              window.history.back();
+              return;
+            }
+
+            if (status.status === "error") {
+              throw new Error(status.message || "封面替換失敗");
+            }
+          }
+
+          await new Promise((resolve) => setTimeout(resolve, 500));
+        }
+      }
+
+      if (isCoverEditMode) {
+        document.querySelector("#back a").addEventListener("click", (event) => {
+          event.preventDefault();
+          window.history.back();
+        });
+      }
+
       const video = document.getElementById("video");
       const progress = document.getElementById("progress");
       const currentTimeEl = document.getElementById("current-time");
@@ -259,6 +450,8 @@
       const playerWrapper = document.getElementById("player-wrapper");
       const videoList = __VIDEO_LIST_JSON__;
       const currentVideo = "{video_base}";
+      const videoPath = __VIDEO_PATH_JSON__;
+      const sourceRoot = __SOURCE_ROOT_JSON__;
       const listDiv = document.getElementById("video-list");
       let controlsTimer = null;
       let isFakeFullscreen = false;
@@ -438,8 +631,19 @@
         }
       }
       fullscreenBtn.addEventListener("click", toggleFullscreen);
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && isFakeFullscreen) toggleFullscreen();
+      document.addEventListener("fullscreenchange", () => {
+        isFakeFullscreen = !!document.fullscreenElement;
+
+        playerWrapper.classList.toggle("fake-fullscreen", isFakeFullscreen);
+
+        if (isFakeFullscreen) {
+          showControls(500);
+        } else {
+          hideControls();
+          showCursor();
+          listDiv.style.opacity = "0";
+          listDiv.style.pointerEvents = "none";
+        }
       });
       document.addEventListener("mousemove", () => {
         showControls();
@@ -493,6 +697,55 @@
       video.addEventListener("click", () => {
         video.paused ? video.play() : video.pause();
       });
+
+      const coverEditActions = document.getElementById("cover-edit-actions");
+      const coverEditHint = document.getElementById("cover-edit-hint");
+
+      if (isCoverEditMode) {
+        coverEditHint.style.display = video.paused ? "none" : "block";
+
+        video.addEventListener("play", () => {
+          coverEditActions.style.display = "none";
+          coverEditHint.style.display = "block";
+        });
+
+        video.addEventListener("pause", () => {
+          coverEditHint.style.display = "none";
+          coverEditActions.style.display = "flex";
+        });
+
+        document
+          .getElementById("cover-edit-back")
+          .addEventListener("click", () => {
+            window.history.back();
+          });
+
+        document
+          .getElementById("cover-edit-confirm")
+          .addEventListener("click", async () => {
+            if (!video.paused) return;
+
+            try {
+              const handle = await getAuthorizedStatusHandle();
+              const requestId = crypto.randomUUID();
+
+              const params = new URLSearchParams({
+                video: videoPath,
+                root: sourceRoot,
+                timestamp: String(video.currentTime),
+                request_id: requestId,
+              });
+
+              const waitPromise = waitForCoverEdit(requestId, handle);
+
+              window.location.href = `videoviewer://change-cover?${params.toString()}`;
+
+              await waitPromise;
+            } catch (error) {
+              showToast(error.message, "error");
+            }
+          });
+      }
     </script>
   </body>
 </html>
