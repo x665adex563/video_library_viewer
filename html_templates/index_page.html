@@ -155,6 +155,23 @@ li {
     background: #444;
 }
 
+.delete-video-button {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  text-align: left;
+  font: inherit;
+  color: #ff4d4f;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.delete-video-button:hover {
+  background: transparent;
+  color: #ff7875;
+}
+
 #toast {
     position: fixed;
     top: 20px;
@@ -179,6 +196,51 @@ li {
     opacity: 1;
     transform: translate(-50%, 0);
 }
+
+#delete-confirm {
+    position: fixed;
+    inset: 0;
+    z-index: 20001;
+    align-items: center;
+    justify-content: center;
+    padding-bottom: 15vh;
+    box-sizing: border-box;
+    background: rgba(0, 0, 0, 0.45);
+}
+
+#delete-confirm-box {
+    width: 320px;
+    padding: 20px;
+    background: #222;
+    border: 1px solid #444;
+    border-radius: 8px;
+    color: #fff;
+    text-align: center;
+}
+
+#delete-confirm-message {
+    margin-top: 4px;
+    margin-bottom: 12px;
+}
+
+#delete-confirm button {
+    margin: 8px 4px 0;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    color: #fff;
+    background: #444;
+    display: inline-block;
+}
+
+#delete-confirm-ok {
+    background: #b83232 !important;
+}
+
+#delete-confirm-ok:hover {
+    background: #d9363e !important;
+}
 </style>
 </head>
 
@@ -187,6 +249,14 @@ li {
 <button id="back-to-top">↑</button>
 
 <div id="toast"></div>
+
+<div id="delete-confirm" style="display: none;">
+  <div id="delete-confirm-box">
+    <p id="delete-confirm-message"></p>
+    <button id="delete-confirm-cancel">取消</button>
+    <button id="delete-confirm-ok">移至資源回收筒</button>
+  </div>
+</div>
 
 <div id="search-container">
     <input
@@ -218,6 +288,115 @@ if (toastMessage) {
 const searchInput = document.getElementById("search");
 const suggestions = document.getElementById("search-suggestions");
 const backToTop = document.getElementById("back-to-top");
+const deleteConfirm = document.getElementById("delete-confirm");
+const deleteConfirmMessage = document.getElementById("delete-confirm-message");
+const deleteConfirmCancel = document.getElementById("delete-confirm-cancel");
+const deleteConfirmOk = document.getElementById("delete-confirm-ok");
+
+let selectedVideoPath = null;
+
+const STATUS_DB_NAME = "video-viewer";
+const STATUS_STORE_NAME = "settings";
+const STATUS_HANDLE_KEY = "cover-edit-directory";
+
+function openStatusDB() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(STATUS_DB_NAME, 1);
+
+        request.onupgradeneeded = () => {
+            request.result.createObjectStore(STATUS_STORE_NAME);
+        };
+
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+
+async function saveStatusHandle(handle) {
+    const db = await openStatusDB();
+
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction(STATUS_STORE_NAME, "readwrite");
+
+        transaction
+            .objectStore(STATUS_STORE_NAME)
+            .put(handle, STATUS_HANDLE_KEY);
+
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+    });
+}
+
+async function getStatusHandle() {
+    const db = await openStatusDB();
+
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction(STATUS_STORE_NAME, "readonly");
+        const request = transaction
+            .objectStore(STATUS_STORE_NAME)
+            .get(STATUS_HANDLE_KEY);
+
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+
+async function getAuthorizedStatusHandle() {
+    let handle = await getStatusHandle();
+
+    let permission = handle
+        ? await handle.queryPermission({ mode: "read" })
+        : "prompt";
+
+    if (permission !== "granted") {
+        handle = await window.showDirectoryPicker({
+            id: "video-library-viewer",
+            mode: "read",
+            ...(handle ? { startIn: handle } : {}),
+        });
+
+        if (handle.name !== "video_library_viewer") {
+            throw new Error("請選擇 video_library_viewer 專案根目錄");
+        }
+
+        await saveStatusHandle(handle);
+    }
+
+    return handle.getFileHandle("_cover_edit_status.json");
+}
+
+async function readCoverEditStatus(handle) {
+    const file = await handle.getFile();
+    const content = await file.text();
+
+    return JSON.parse(content);
+}
+
+async function waitForVideoDelete(requestId, handle, card) {
+    while (true) {
+        const status = await readCoverEditStatus(handle);
+
+        if (status.request_id === requestId) {
+            if (status.status === "success") {
+                card.remove();
+
+                document.getElementById("delete-confirm").style.display = "none";
+
+                selectedVideoPath = null;
+
+                showToast("影片已移至資源回收筒！");
+                return;
+            }
+
+            if (status.status === "error") {
+                throw new Error(status.message || "影片刪除失敗");
+            }
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+}
+
 const allVideos = {{ALL_VIDEOS}};
 
 searchInput.addEventListener("input", () => {
@@ -273,6 +452,7 @@ backToTop.addEventListener("click", () => {
 document.addEventListener("click", (event) => {
     const menuButton = event.target.closest(".card-menu-button");
     const changeButton = event.target.closest(".change-cover-button");
+    const deleteButton = event.target.closest(".delete-video-button");
 
     if (menuButton) {
         const card = menuButton.closest(".video-card");
@@ -302,9 +482,63 @@ document.addEventListener("click", (event) => {
         return;
     }
 
+    if (deleteButton) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        const card = deleteButton.closest(".video-card");
+
+        selectedVideoPath = card.dataset.videoPath;
+
+        deleteConfirmMessage.textContent =
+            `確定要將這部影片移至資源回收筒嗎？\n${selectedVideoPath}`;
+
+        deleteConfirm.style.display = "flex";
+        return;
+    }
+
     document.querySelectorAll(".card-menu.open").forEach((menu) => {
         menu.classList.remove("open");
     });
+});
+
+deleteConfirmCancel.addEventListener("click", () => {
+    deleteConfirm.style.display = "none";
+    selectedVideoPath = null;
+});
+
+deleteConfirmOk.addEventListener("click", async () => {
+    if (!selectedVideoPath) {
+        return;
+    }
+
+    try {
+        const handle = await getAuthorizedStatusHandle();
+        const requestId = crypto.randomUUID();
+
+        const card = [...document.querySelectorAll(".video-card")]
+            .find(item => item.dataset.videoPath === selectedVideoPath);
+
+        const params = new URLSearchParams({
+            video: selectedVideoPath,
+            request_id: requestId,
+        });
+
+        const waitPromise = waitForVideoDelete(requestId, handle, card);
+
+        window.location.href = `videoviewer://delete-video?${params.toString()}`;
+
+        await waitPromise;
+    } catch (error) {
+        showToast(error.message, "error");
+    }
+});
+
+deleteConfirm.addEventListener("click", (event) => {
+    if (event.target === deleteConfirm) {
+        deleteConfirm.style.display = "none";
+        selectedVideoPath = null;
+    }
 });
 </script>
 </body>

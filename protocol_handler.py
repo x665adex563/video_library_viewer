@@ -1,15 +1,85 @@
 import os
 import sys
 import json
+import ctypes
+from ctypes import wintypes
 from urllib.parse import urlparse, parse_qs
 
 from cover_generator import replace_video_cover, video_to_cover_path
 
 
+def move_to_recycle_bin(file_path):
+    class SHFILEOPSTRUCTW(ctypes.Structure):
+        _fields_ = [
+            ("hwnd", wintypes.HWND),
+            ("wFunc", wintypes.UINT),
+            ("pFrom", wintypes.LPCWSTR),
+            ("pTo", wintypes.LPCWSTR),
+            ("fFlags", wintypes.WORD),
+            ("fAnyOperationsAborted", wintypes.BOOL),
+            ("hNameMappings", ctypes.c_void_p),
+            ("lpszProgressTitle", wintypes.LPCWSTR),
+        ]
+
+    operation = SHFILEOPSTRUCTW(
+        None,
+        3,  # FO_DELETE
+        file_path + "\0\0",
+        None,
+        0x40 | 0x10 | 0x04 | 0x400,
+        False,
+        None,
+        None,
+    )
+
+    result = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(operation))
+
+    if result != 0 or operation.fAnyOperationsAborted:
+        raise OSError(f"無法將檔案移至資源回收筒：{file_path}")
+
+
 def handle_command(uri):
     parsed = urlparse(uri)
 
-    if parsed.scheme != "videoviewer" or parsed.netloc != "change-cover":
+    if parsed.scheme != "videoviewer":
+        raise ValueError("不支援的指令")
+
+    if parsed.netloc == "delete-video":
+        params = parse_qs(parsed.query)
+
+        video_path = params["video"][0]
+        request_id = params["request_id"][0]
+
+        try:
+            move_to_recycle_bin(video_path)
+
+            status = {
+                "request_id": request_id,
+                "status": "success",
+            }
+
+            print(f"影片已移至資源回收筒：{video_path}")
+
+        except Exception as error:
+            status = {
+                "request_id": request_id,
+                "status": "error",
+                "message": str(error),
+            }
+
+            print(f"影片刪除失敗：{error}")
+
+        app_dir = os.path.dirname(os.path.abspath(__file__))
+        status_path = os.path.join(app_dir, "_cover_edit_status.json")
+        temp_status_path = f"{status_path}.tmp"
+
+        with open(temp_status_path, "w", encoding="utf-8") as f:
+            json.dump(status, f, ensure_ascii=False)
+
+        os.replace(temp_status_path, status_path)
+        return
+
+    if parsed.netloc != "change-cover":
         raise ValueError("不支援的指令")
 
     params = parse_qs(parsed.query)

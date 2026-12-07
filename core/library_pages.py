@@ -1,6 +1,7 @@
 import os
 import re
 from pathlib import Path
+from html import escape
 from core.video_pages import generate_video_page
 
 from core.paths import (
@@ -20,12 +21,22 @@ VIDEO_EXTENSIONS = (".mp4", ".mkv", ".webm", ".avi", ".mov")
 # --------------------
 # 影片播放頁
 # --------------------
-def build_video_list_item(html_file, page, cover_path, video_name):
-    return f"""<li class="video-card">
+def build_video_list_item(
+    html_file,
+    page,
+    cover_path,
+    video_name,
+    video_path,
+    source_root,
+):
+    return f"""<li class="video-card"
+                    data-video-path="{escape(os.path.abspath(video_path), quote=True)}"
+                    data-source-root="{escape(os.path.abspath(source_root), quote=True)}">
   <button class="card-menu-button" type="button">⋮</button>
-  <div class="card-menu">
-    <button class="change-cover-button" type="button">更改封面圖</button>
-  </div>
+    <div class="card-menu">
+      <button class="change-cover-button" type="button">更改封面圖</button>
+      <button class="delete-video-button" type="button">刪除影片</button>
+    </div>
   <a href="{relative_path(html_file, page)}">
     <img class="video-thumb" src="{relative_path(html_file, cover_path)}">
     <div class="item-name">{video_name}</div>
@@ -153,6 +164,8 @@ def generate_chapter_html(
             video_page,
             cover_path,
             vid,
+            vid_path,
+            SOURCE_ROOT,
         )
 
     html = build_chapter_page_html(
@@ -277,6 +290,8 @@ def generate_index_html(
                     page,
                     cover_path,
                     v,
+                    v_path,
+                    SOURCE_ROOT,
                 )
             )
 
