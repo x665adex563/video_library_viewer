@@ -33,10 +33,10 @@ def build_video_list_item(
                     data-video-path="{escape(os.path.abspath(video_path), quote=True)}"
                     data-source-root="{escape(os.path.abspath(source_root), quote=True)}">
   <button class="card-menu-button absolute top-[6px] right-[6px] z-10 w-8 h-8 border-0 rounded-md bg-black/35 text-white text-[22px] cursor-pointer" type="button">⋮</button>
-    <div class="card-menu">
-      <button class="change-cover-button" type="button">更改封面圖</button>
-      <button class="move-video-button" type="button">移動</button>
-      <button class="delete-video-button" type="button">刪除影片</button>
+    <div class="card-menu absolute top-[42px] right-[6px] z-10 bg-[#222] border border-[#444] rounded-md p-1">
+      <button class="change-cover-button px-3 py-2 border-0 bg-transparent text-white cursor-pointer whitespace-nowrap text-base hover:bg-[#444]" type="button">更改封面圖</button>
+      <button class="move-video-button block w-full px-3 py-2 text-left font-[inherit] text-white bg-transparent border-0 cursor-pointer hover:bg-[#444]" type="button">移動</button>
+      <button class="delete-video-button block w-full px-3 py-2 text-left font-[inherit] text-[#ff4d4f] bg-transparent border-0 cursor-pointer hover:bg-transparent hover:text-[#ff7875]" type="button">刪除影片</button>
     </div>
   <a href="{relative_path(html_file, page)}">
     <img class="video-thumb w-full aspect-video object-cover bg-black" src="{relative_path(html_file, cover_path)}">

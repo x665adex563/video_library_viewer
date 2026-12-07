@@ -13,6 +13,8 @@
     --spacing: 0.25rem;
     --text-sm: 0.875rem;
     --text-sm--line-height: calc(1.25 / 0.875);
+    --text-base: 1rem;
+    --text-base--line-height: calc(1.5 / 1);
     --font-weight-semibold: 600;
     --radius-md: 0.375rem;
     --radius-lg: 0.5rem;
@@ -192,6 +194,9 @@
   .top-\[10px\] {
     top: 10px;
   }
+  .top-\[42px\] {
+    top: 42px;
+  }
   .top-full {
     top: 100%;
   }
@@ -369,6 +374,9 @@
   .object-cover {
     object-fit: cover;
   }
+  .p-1 {
+    padding: var(--spacing);
+  }
   .p-2 {
     padding: calc(var(--spacing) * 2);
   }
@@ -396,8 +404,18 @@
   .text-center {
     text-align: center;
   }
+  .text-left {
+    text-align: left;
+  }
+  .font-\[inherit\] {
+    font-family: inherit;
+  }
   .font-sans {
     font-family: var(--font-sans);
+  }
+  .text-base {
+    font-size: var(--text-base);
+    line-height: var(--tw-leading, var(--text-base--line-height));
   }
   .text-sm {
     font-size: var(--text-sm);
@@ -425,8 +443,14 @@
   .break-words {
     overflow-wrap: break-word;
   }
+  .whitespace-nowrap {
+    white-space: nowrap;
+  }
   .text-\[\#524d5e\] {
     color: #524d5e;
+  }
+  .text-\[\#ff4d4f\] {
+    color: #ff4d4f;
   }
   .text-black {
     color: var(--color-black);
@@ -469,6 +493,9 @@
     .hover\:bg-\[\#222222\]:hover {
       background-color: #222222;
     }
+    .hover\:bg-transparent:hover {
+      background-color: transparent;
+    }
     .hover\:bg-white\/30:hover {
       background-color: color-mix(in srgb, #fff 30%, transparent);
     }
@@ -476,6 +503,9 @@
       .hover\:bg-white\/30:hover {
         background-color: color-mix(in oklab, var(--color-white) 30%, transparent);
       }
+    }
+    .hover\:text-\[\#ff7875\]:hover {
+      color: #ff7875;
     }
     .hover\:text-black\/35:hover {
       color: color-mix(in srgb, #000 35%, transparent);
