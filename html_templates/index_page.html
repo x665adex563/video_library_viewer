@@ -521,6 +521,7 @@ deleteConfirmOk.addEventListener("click", async () => {
 
         const params = new URLSearchParams({
             video: selectedVideoPath,
+            root: card.dataset.sourceRoot,
             request_id: requestId,
         });
 
