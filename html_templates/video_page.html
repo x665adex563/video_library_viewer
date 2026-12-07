@@ -71,31 +71,6 @@
         margin-top: -1.5px;
         cursor: pointer;
       }
-
-      #toast {
-        position: fixed;
-        top: 20px;
-        left: 50%;
-        z-index: 20000;
-        padding: 16px 20px;
-        max-width: min(900px, calc(100vw - 48px));
-        box-sizing: border-box;
-        border-radius: 8px;
-        background: #222;
-        color: #fff;
-        font-size: 16px;
-        opacity: 0;
-        transform: translate(-50%, 0);
-        transition:
-          opacity 0.25s ease,
-          transform 0.25s ease;
-        pointer-events: none;
-      }
-
-      #toast.show {
-        opacity: 1;
-        transform: translate(-50%, 0);
-      }
     </style>
   </head>
   <body class="m-0 h-screen overflow-hidden bg-black text-white font-sans">
@@ -171,7 +146,10 @@
       class="fixed top-0 right-0 w-[18vw] min-w-[260px] h-full bg-black/50 overflow-y-auto p-[10px] flex flex-col gap-[5px] opacity-0 transition-opacity duration-300 z-[10000]"
     ></div>
 
-    <div id="toast"></div>
+    <div
+      id="toast"
+      class="fixed top-5 left-1/2 z-[20000] px-5 py-4 max-w-[min(900px,calc(100vw-48px))] box-border rounded-lg bg-[#222] text-white text-base opacity-0 -translate-x-1/2 transition-[opacity,transform] duration-[250ms] ease-in-out pointer-events-none"
+    ></div>
 
     <script>
       const isCoverEditMode =
@@ -262,10 +240,11 @@
         const toast = document.getElementById("toast");
 
         toast.textContent = message;
-        toast.className = `show ${type}`;
+        toast.classList.remove("success", "error");
+        toast.classList.add(type, "opacity-100");
 
         setTimeout(() => {
-          toast.className = "";
+          toast.classList.remove("opacity-100", type);
         }, duration);
       }
 

@@ -41,10 +41,10 @@
 
           const toast = document.getElementById("toast");
           toast.textContent = toastMessage;
-          toast.className = "show success";
+          toast.classList.add("opacity-100");
 
           setTimeout(() => {
-              toast.className = "";
+            toast.classList.remove("opacity-100");
           }, 2500);
       }
 
