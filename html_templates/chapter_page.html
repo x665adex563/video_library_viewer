@@ -5,41 +5,12 @@
     <title>{{TITLE}}</title>
     <link rel="stylesheet" href="{{CSS_LINK}}" />
     <style>
-      body {
-        background: #000;
-        color: #fff;
-        font-family: sans-serif;
-      }
-
-      ul {
-        list-style: none;
-        padding: 20px;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 15px;
-      }
-
-      li {
-        width: 240px;
-        background: #111;
-        border-radius: 8px;
-        overflow: hidden;
-        text-align: center;
-      }
-
       .card-menu {
         display: none;
       }
 
       .card-menu.open {
         display: block;
-      }
-
-      .video-thumb {
-        width: 100%;
-        aspect-ratio: 16/9;
-        object-fit: cover;
-        background: #000;
       }
 
       #moving-indicator {
@@ -61,7 +32,7 @@
       }
     </style>
   </head>
-  <body>
+  <body class="bg-black text-white font-sans">
     {{COMMON_CONTROLS}}
 
     <div id="moving-indicator">移動中...</div>
@@ -426,7 +397,7 @@
       });
     </script>
 
-    <ul>
+    <ul class="list-none p-5 flex flex-wrap gap-[15px]">
       {{CONTENT}}
     </ul>
   </body>
