@@ -6,7 +6,7 @@ PROJECT_DIR = Path(__file__).resolve().parents[2]
 APP_DIR = PROJECT_DIR / "app"
 
 USER_DATA_DIR = PROJECT_DIR / "UserData"
-OUTPUT_DIR = USER_DATA_DIR / "Output" / "_preview_image_editor_output"
+OUTPUT_DIR = USER_DATA_DIR / "Output"
 SETTINGS_DIR = USER_DATA_DIR / "Settings"
 STATUS_DIR = USER_DATA_DIR / "Status"
 

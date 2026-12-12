@@ -1,10 +1,16 @@
-_preview_image_editor_output/
-333/
+# Dependencies
 ffmpeg/
+node_modules/
+
+# Python cache
 __pycache__/
+
+# Runtime state
 _cover_edit_status.json
 _cover_edit_status.json.tmp
 _last_move_destination.json
 
-# Node.js
-node_modules/
+# User data
+UserData/Output/
+UserData/Settings/
+UserData/Status/
