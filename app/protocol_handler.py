@@ -82,6 +82,7 @@ def get_last_move_destination(source_root):
 
 def save_last_move_destination(source_root, destination):
     settings_path = LAST_MOVE_DESTINATION_PATH
+    os.makedirs(os.path.dirname(settings_path), exist_ok=True)
 
     try:
         with open(settings_path, "r", encoding="utf-8") as f:
@@ -353,6 +354,7 @@ def handle_command(uri):
             print(f"影片移動失敗：{error}")
 
         temp_status_path = f"{status_path}.tmp"
+        os.makedirs(os.path.dirname(status_path), exist_ok=True)
 
         with open(temp_status_path, "w", encoding="utf-8") as f:
             json.dump(status, f, ensure_ascii=False)
@@ -438,6 +440,7 @@ def handle_command(uri):
 
         status_path = COVER_EDIT_STATUS_PATH
         temp_status_path = f"{status_path}.tmp"
+        os.makedirs(os.path.dirname(status_path), exist_ok=True)
 
         with open(temp_status_path, "w", encoding="utf-8") as f:
             json.dump(status, f, ensure_ascii=False)
@@ -498,6 +501,7 @@ def handle_command(uri):
         print(f"封面替換失敗：{error}")
 
     temp_status_path = f"{status_path}.tmp"
+    os.makedirs(os.path.dirname(status_path), exist_ok=True)
 
     with open(temp_status_path, "w", encoding="utf-8") as f:
         json.dump(status, f, ensure_ascii=False)
