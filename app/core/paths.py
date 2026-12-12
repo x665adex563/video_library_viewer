@@ -2,6 +2,19 @@ import os
 from pathlib import Path
 from urllib.parse import quote
 
+PROJECT_DIR = Path(__file__).resolve().parents[2]
+APP_DIR = PROJECT_DIR / "app"
+
+USER_DATA_DIR = PROJECT_DIR / "UserData"
+OUTPUT_DIR = USER_DATA_DIR / "Output" / "_preview_image_editor_output"
+SETTINGS_DIR = USER_DATA_DIR / "Settings"
+STATUS_DIR = USER_DATA_DIR / "Status"
+
+FFMPEG_EXE = PROJECT_DIR / "ffmpeg" / "bin" / "ffmpeg.exe"
+
+LAST_MOVE_DESTINATION_PATH = SETTINGS_DIR / "_last_move_destination.json"
+COVER_EDIT_STATUS_PATH = STATUS_DIR / "_cover_edit_status.json"
+
 
 def relative_path(from_path, to_path):
     from_path_abs = os.path.abspath(from_path)

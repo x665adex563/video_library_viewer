@@ -2,14 +2,14 @@ import os
 import re
 from pathlib import Path
 from html import escape
-from core.video_pages import generate_video_page
+from app.core.video_pages import generate_video_page
 
-from core.paths import (
+from app.core.paths import (
     relative_path,
     folder_to_html_name,
 )
 
-from core.search_pages import (
+from app.core.search_pages import (
     build_index_page_html,
     build_video_search_data,
     build_search_page_html,

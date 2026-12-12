@@ -73,7 +73,7 @@ let selectedVideoPath = null;
 
 const STATUS_DB_NAME = "video-viewer";
 const STATUS_STORE_NAME = "settings";
-const STATUS_HANDLE_KEY = "cover-edit-directory";
+const STATUS_HANDLE_KEY = "user-data-directory";
 
 function openStatusDB() {
     return new Promise((resolve, reject) => {
@@ -131,14 +131,16 @@ async function getAuthorizedStatusHandle() {
             ...(handle ? { startIn: handle } : {}),
         });
 
-        if (handle.name !== "video_library_viewer") {
-            throw new Error("請選擇 video_library_viewer 專案根目錄");
+        if (handle.name !== "UserData") {
+            throw new Error("請選擇 UserData 資料夾");
         }
 
         await saveStatusHandle(handle);
     }
 
-    return handle.getFileHandle("_cover_edit_status.json");
+    const statusDir = await handle.getDirectoryHandle("Status");
+
+    return statusDir.getFileHandle("_cover_edit_status.json");
 }
 
 async function readCoverEditStatus(handle) {

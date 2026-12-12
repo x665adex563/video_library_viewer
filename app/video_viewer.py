@@ -6,7 +6,7 @@ import subprocess
 from tkinter import Label, Button, Toplevel
 from pathlib import Path
 
-from core.library_pages import (
+from app.core.library_pages import (
     VIDEO_EXTENSIONS,
     generate_index_html,
 )

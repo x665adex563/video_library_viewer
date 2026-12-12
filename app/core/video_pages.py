@@ -2,12 +2,12 @@ import json
 import os
 from pathlib import Path
 
-from cover_generator import (
+from app.cover_generator import (
     ensure_default_cover,
     generate_video_cover,
     video_to_cover_path,
 )
-from core.paths import (
+from app.core.paths import (
     relative_path,
     video_to_html_name,
 )
