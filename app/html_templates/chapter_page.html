@@ -77,6 +77,7 @@
       const STATUS_DB_NAME = "video-viewer";
       const STATUS_STORE_NAME = "settings";
       const STATUS_HANDLE_KEY = "user-data-directory";
+      const PROJECT_ROOT_HANDLE_KEY = "project-root-directory";
 
       function openStatusDB() {
           return new Promise((resolve, reject) => {
@@ -118,6 +119,189 @@
               request.onsuccess = () => resolve(request.result);
               request.onerror = () => reject(request.error);
           });
+      }
+
+
+      const sourceHandles = new Map();
+
+      async function isExpectedVideo(handle, sourceRoot, videoPath) {
+          const normalize = (path) => path.replace(/[\\/]+/g, "/").toLowerCase();
+
+          const root = normalize(sourceRoot).replace(/\/$/, "");
+          const video = normalize(videoPath);
+
+          if (!video.startsWith(`${root}/`)) return false;
+
+          const relativePath = video.slice(root.length + 1);
+          const parts = relativePath.split("/");
+
+          try {
+              let directory = handle;
+
+              for (const part of parts.slice(0, -1)) {
+                  directory = await directory.getDirectoryHandle(part);
+              }
+
+              await directory.getFileHandle(parts.at(-1));
+              return true;
+          } catch {
+              return false;
+          }
+      }
+
+      async function getSourceHandle(sourceRoot, videoPath) {
+          const expectedName = sourceRoot
+              .replace(/[\\/]+$/, "")
+              .split(/[\\/]/)
+              .pop();
+
+          if (sourceHandles.has(sourceRoot)) {
+              const handle = sourceHandles.get(sourceRoot);
+              const permission = await handle.queryPermission({
+                  mode: "readwrite",
+              });
+
+              if (
+                  permission === "granted" &&
+                  await isExpectedVideo(handle, sourceRoot, videoPath)
+              ) {
+                  return handle;
+              }
+          }
+
+          const db = await openStatusDB();
+
+          const savedHandle = await new Promise((resolve, reject) => {
+              const transaction = db.transaction(STATUS_STORE_NAME, "readonly");
+              const request = transaction
+                  .objectStore(STATUS_STORE_NAME)
+                  .get(sourceRoot);
+
+              request.onsuccess = () => resolve(request.result);
+              request.onerror = () => reject(request.error);
+          });
+
+          if (savedHandle?.name === expectedName) {
+              const permission = await savedHandle.queryPermission({
+                  mode: "readwrite",
+              });
+
+              if (
+                  permission === "granted" &&
+                  await isExpectedVideo(savedHandle, sourceRoot, videoPath)
+              ) {
+                  sourceHandles.set(sourceRoot, savedHandle);
+                  db.close();
+                  return savedHandle;
+              }
+          }
+
+          const handle = await window.showDirectoryPicker({
+              id: "video-library-source",
+              mode: "readwrite",
+              ...(savedHandle ? { startIn: savedHandle } : {}),
+          });
+
+          if (handle.name !== expectedName) {
+              db.close();
+              throw new Error(`請選擇影片庫資料夾：${expectedName}`);
+          }
+
+          if (!(await isExpectedVideo(handle, sourceRoot, videoPath))) {
+              db.close();
+              throw new Error(`請選擇正確的影片庫資料夾：${expectedName}`);
+          }
+
+          await new Promise((resolve, reject) => {
+              const transaction = db.transaction(STATUS_STORE_NAME, "readwrite");
+              transaction.objectStore(STATUS_STORE_NAME).put(handle, sourceRoot);
+
+              transaction.oncomplete = resolve;
+              transaction.onerror = () => reject(transaction.error);
+          });
+
+          db.close();
+          sourceHandles.set(sourceRoot, handle);
+
+          return handle;
+      }
+
+      async function getProjectRootHandle() {
+          const db = await openStatusDB();
+
+          let handle = await new Promise((resolve, reject) => {
+              const transaction = db.transaction(STATUS_STORE_NAME, "readonly");
+              const request = transaction
+                  .objectStore(STATUS_STORE_NAME)
+                  .get(PROJECT_ROOT_HANDLE_KEY);
+
+              request.onsuccess = () => resolve(request.result);
+              request.onerror = () => reject(request.error);
+          });
+
+          if (handle?.name === "video_library_viewer") {
+              let permission = await handle.queryPermission({
+                  mode: "readwrite",
+              });
+
+              if (permission !== "granted") {
+                  permission = await handle.requestPermission({
+                      mode: "readwrite",
+                  });
+              }
+
+              if (
+                  permission === "granted" &&
+                  await isProjectRoot(handle)
+              ) {
+                  db.close();
+                  return handle;
+              }
+          }
+
+          alert("請選擇專案根目錄：video_library_viewer");
+
+          handle = await window.showDirectoryPicker({
+              id: "video-library-viewer",
+              mode: "readwrite",
+              ...(handle ? { startIn: handle } : {}),
+          });
+
+          if (handle.name !== "video_library_viewer") {
+              db.close();
+              throw new Error("請選擇正確的專案根目錄：video_library_viewer");
+          }
+
+          if (!(await isProjectRoot(handle))) {
+              db.close();
+              throw new Error("選擇的資料夾缺少 main.py、app 或 UserData");
+          }
+
+          await new Promise((resolve, reject) => {
+              const transaction = db.transaction(STATUS_STORE_NAME, "readwrite");
+
+              transaction.objectStore(STATUS_STORE_NAME).put(
+                  handle,
+                  PROJECT_ROOT_HANDLE_KEY,
+              );
+
+              transaction.oncomplete = resolve;
+              transaction.onerror = () => reject(transaction.error);
+          });
+
+          db.close();
+          return handle;
+      }
+
+      async function isProjectRoot(handle) {
+          try {
+              await handle.getFileHandle("main.py");
+              await handle.getDirectoryHandle("app");
+              await handle.getDirectoryHandle("UserData");
+              return true;
+          } catch {
+              return false;
+          }
       }
 
       async function getAuthorizedStatusHandle() {
@@ -211,6 +395,12 @@
           try {
               document.getElementById("moving-indicator").classList.remove("hidden");
 
+              await getSourceHandle(
+                  card.dataset.sourceRoot,
+                  card.dataset.videoPath,
+              );
+              await getProjectRootHandle();
+
               const handle = await getAuthorizedStatusHandle();
               const requestId = crypto.randomUUID();
 
@@ -233,14 +423,8 @@
                   window.location.reload();
               }
 
-          } catch (error) {
-              if (error.name === "AbortError") {
-                  return;
-              }
-
-              showToast(error.message, "error");
           } finally {
-              document.getElementById("moving-indicator").classList.add("hidden");
+              indicator.classList.add("hidden");
           }
       }
 
@@ -336,7 +520,11 @@
 
               const card = moveButton.closest(".video-card");
 
-              handleVideoMove(card);
+              handleVideoMove(card).catch((error) => {
+                  if (error.name !== "AbortError") {
+                      showToast(error.message, "error");
+                  }
+              });
               return;
           }
 
