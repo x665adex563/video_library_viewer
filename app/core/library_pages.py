@@ -2,12 +2,18 @@ import os
 import re
 from pathlib import Path
 from html import escape
-from app.core.video_pages import generate_video_page
+from app.core.video_pages import (
+    generate_video_page,
+    build_video_list,
+    build_video_page_html,
+)
 
 from app.core.paths import (
     relative_path,
     folder_to_html_name,
+    video_to_html_name,
 )
+from app.cover_generator import video_to_cover_path
 
 from app.core.search_pages import (
     build_index_page_html,
@@ -214,6 +220,115 @@ def generate_chapter_html(
     return processed_videos
 
 
+def update_chapter_html(
+    SOURCE_ROOT,
+    folder,
+    parent_html,
+    all_videos,
+    html_folder,
+    cover_folder,
+):
+    subdirs = get_subdirectories(folder)
+    videos = get_videos(folder)
+
+    folder_name = os.path.basename(folder)
+    html_name = folder_to_html_name(SOURCE_ROOT, folder)
+    html_file = os.path.join(html_folder, html_name)
+
+    os.makedirs(os.path.dirname(html_file), exist_ok=True)
+
+    video_search_data = build_video_search_data(
+        all_videos,
+        html_folder,
+        cover_folder,
+        html_file,
+        SOURCE_ROOT,
+    )
+
+    content = ""
+
+    # 子資料夾
+    for d in subdirs:
+        d_path = os.path.join(folder, d)
+        child_html = os.path.join(
+            html_folder,
+            folder_to_html_name(SOURCE_ROOT, d_path),
+        )
+
+        content += build_folder_list_item(
+            relative_path(html_file, child_html),
+            d,
+        )
+
+    # 影片：重新寫入播放頁，但沿用既有封面
+    for vid in videos:
+        vid_path = os.path.join(folder, vid)
+
+        video_page = os.path.join(
+            os.path.dirname(html_file),
+            video_to_html_name(vid),
+        )
+
+        cover_path = video_to_cover_path(
+            vid_path,
+            cover_folder,
+            SOURCE_ROOT,
+        )
+
+        os.makedirs(os.path.dirname(video_page), exist_ok=True)
+
+        css_path = Path(__file__).parent.parent / "css" / "output.css"
+
+        video_list_json = build_video_list(
+            videos,
+            html_folder,
+            video_page,
+            folder,
+            cover_folder,
+            SOURCE_ROOT,
+        )
+
+        video_html = build_video_page_html(
+            os.path.basename(vid),
+            os.path.splitext(vid)[0],
+            relative_path(video_page, vid_path),
+            video_list_json,
+            relative_path(video_page, html_file),
+            vid_path,
+            SOURCE_ROOT,
+            relative_path(video_page, css_path),
+        )
+
+        with open(video_page, "w", encoding="utf-8") as f:
+            f.write(video_html)
+
+        content += build_video_list_item(
+            html_file,
+            video_page,
+            cover_path,
+            vid,
+            vid_path,
+            SOURCE_ROOT,
+        )
+
+    css_path = Path(__file__).parent.parent / "css" / "output.css"
+
+    html = build_chapter_page_html(
+        folder_name,
+        content,
+        video_search_data,
+        relative_path(html_file, parent_html),
+        relative_path(
+            html_file,
+            os.path.join(html_folder, "search.html"),
+        ),
+        relative_path(html_file, css_path),
+    )
+
+    with open(html_file, "w", encoding="utf-8") as f:
+        f.write(html)
+
+
 # --------------------
 # 首頁
 # --------------------
@@ -331,6 +446,136 @@ def generate_index_html(
         f.write("</ul></body></html>")
 
     return processed_videos
+
+
+def update_search_html(
+    SOURCE_ROOT,
+    all_videos,
+    cover_folder,
+    html_folder,
+    index_name,
+):
+    search_file = os.path.join(html_folder, "search.html")
+
+    video_search_data = build_video_search_data(
+        all_videos,
+        html_folder,
+        cover_folder,
+        search_file,
+        SOURCE_ROOT,
+    )
+
+    css_path = Path(__file__).parent.parent / "css" / "output.css"
+
+    search_html = build_search_page_html(
+        "搜尋結果",
+        index_name,
+        video_search_data,
+        "",
+        relative_path(search_file, css_path),
+    )
+
+    with open(search_file, "w", encoding="utf-8") as f:
+        f.write(search_html)
+
+    return video_search_data
+
+
+def update_index_and_search_html(
+    SOURCE_ROOT,
+    all_videos,
+    cover_folder,
+    html_folder,
+    index_name,
+):
+    html_file = os.path.join(html_folder, index_name)
+
+    folder_name = os.path.basename(SOURCE_ROOT)
+    subdirs = get_subdirectories(SOURCE_ROOT)
+    videos = get_videos(SOURCE_ROOT)
+
+    video_search_data = update_search_html(
+        SOURCE_ROOT,
+        all_videos,
+        cover_folder,
+        html_folder,
+        index_name,
+    )
+
+    css_path = Path(__file__).parent.parent / "css" / "output.css"
+
+    html = build_index_page_html(
+        folder_name,
+        video_search_data,
+        relative_path(html_file, css_path),
+    )
+
+    with open(html_file, "w", encoding="utf-8") as f:
+        f.write(html)
+
+        for d in subdirs:
+            d_path = os.path.join(SOURCE_ROOT, d)
+            child_html = os.path.join(
+                html_folder,
+                folder_to_html_name(SOURCE_ROOT, d_path),
+            )
+
+            f.write(
+                build_folder_list_item(
+                    relative_path(html_file, child_html),
+                    d,
+                )
+            )
+
+        for video in videos:
+            video_path = os.path.join(SOURCE_ROOT, video)
+            video_page = os.path.join(
+                html_folder,
+                video_to_html_name(video),
+            )
+            cover_path = video_to_cover_path(
+                video_path,
+                cover_folder,
+                SOURCE_ROOT,
+            )
+
+            os.makedirs(os.path.dirname(video_page), exist_ok=True)
+
+            video_list_json = build_video_list(
+                videos,
+                html_folder,
+                video_page,
+                SOURCE_ROOT,
+                cover_folder,
+                SOURCE_ROOT,
+            )
+
+            video_html = build_video_page_html(
+                video,
+                os.path.splitext(video)[0],
+                relative_path(video_page, video_path),
+                video_list_json,
+                relative_path(video_page, html_file),
+                video_path,
+                SOURCE_ROOT,
+                relative_path(video_page, css_path),
+            )
+
+            with open(video_page, "w", encoding="utf-8") as video_file:
+                video_file.write(video_html)
+
+            f.write(
+                build_video_list_item(
+                    html_file,
+                    video_page,
+                    cover_path,
+                    video,
+                    video_path,
+                    SOURCE_ROOT,
+                )
+            )
+
+        f.write("</ul></body></html>")
 
 
 # --------------------

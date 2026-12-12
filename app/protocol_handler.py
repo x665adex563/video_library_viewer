@@ -12,6 +12,11 @@ from tkinter import filedialog
 from ctypes import wintypes
 from urllib.parse import urlparse, parse_qs
 from app.video_viewer import get_all_videos, generate_index_html
+from app.core.library_pages import (
+    update_chapter_html,
+    update_index_and_search_html,
+    update_search_html,
+)
 from app.cover_generator import replace_video_cover, video_to_cover_path
 from app.core.paths import (
     OUTPUT_DIR,
@@ -19,6 +24,7 @@ from app.core.paths import (
     LAST_MOVE_DESTINATION_PATH,
     COVER_EDIT_STATUS_PATH,
     video_to_html_name,
+    folder_to_html_name,
 )
 
 sys.stdout = open(os.devnull, "w", encoding="utf-8")
@@ -240,15 +246,14 @@ def move_video_and_rebuild(video_path, source_root, destination):
 
     html_folder = os.path.join(viewer_folder, "html")
     cover_folder = os.path.join(viewer_folder, "covers")
+    index_name = f"{video_folder_name}.html"
+    index_file = os.path.join(html_folder, index_name)
 
-    relative_folder = os.path.relpath(
-        os.path.dirname(video_path),
-        source_root,
-    )
+    old_folder = os.path.dirname(video_path)
 
     old_html_path = os.path.join(
         html_folder,
-        relative_folder,
+        os.path.relpath(old_folder, source_root),
         video_to_html_name(video_name),
     )
 
@@ -270,11 +275,74 @@ def move_video_and_rebuild(video_path, source_root, destination):
         source_root,
     )
 
+    def update_folder(folder, all_videos):
+        folder = os.path.abspath(folder)
+        root = os.path.abspath(source_root)
+
+        if os.path.normcase(folder) == os.path.normcase(root):
+            update_index_and_search_html(
+                source_root,
+                all_videos,
+                cover_folder,
+                html_folder,
+                index_name,
+            )
+            return
+
+        parent_folder = os.path.dirname(folder)
+
+        if os.path.normcase(parent_folder) == os.path.normcase(root):
+            parent_html = index_file
+        else:
+            parent_html = os.path.join(
+                html_folder,
+                folder_to_html_name(source_root, parent_folder),
+            )
+
+        update_chapter_html(
+            source_root,
+            folder,
+            parent_html,
+            all_videos,
+            html_folder,
+            cover_folder,
+        )
+
     try:
         if os.path.exists(old_html_path):
             os.remove(old_html_path)
 
-        rebuild_video_library(source_root)
+        all_videos = get_all_videos(source_root)
+
+        folders_to_update = {
+            os.path.normcase(os.path.abspath(old_folder)): old_folder,
+            os.path.normcase(os.path.abspath(destination)): destination,
+        }
+
+        root_key = os.path.normcase(os.path.abspath(source_root))
+
+        if root_key in folders_to_update:
+            update_index_and_search_html(
+                source_root,
+                all_videos,
+                cover_folder,
+                html_folder,
+                index_name,
+            )
+        else:
+            update_search_html(
+                source_root,
+                all_videos,
+                cover_folder,
+                html_folder,
+                index_name,
+            )
+
+        for folder in folders_to_update.values():
+            if os.path.normcase(os.path.abspath(folder)) == root_key:
+                continue
+
+            update_folder(folder, all_videos)
 
     except Exception as error:
         # 嘗試將影片與封面移回原位置
