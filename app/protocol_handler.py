@@ -21,8 +21,8 @@ from app.core.paths import (
     video_to_html_name,
 )
 
-sys.stdout = open(os.devnull, "w")
-sys.stderr = open(os.devnull, "w")
+sys.stdout = open(os.devnull, "w", encoding="utf-8")
+sys.stderr = open(os.devnull, "w", encoding="utf-8")
 
 
 def move_to_recycle_bin(file_path):
