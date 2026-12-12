@@ -277,6 +277,15 @@
               throw new Error("選擇的資料夾缺少 main.py、app 或 UserData");
           }
 
+          const permission = await handle.requestPermission({
+              mode: "readwrite",
+          });
+
+          if (permission !== "granted") {
+              db.close();
+              throw new Error("無法取得專案根目錄的讀寫權限");
+          }
+
           await new Promise((resolve, reject) => {
               const transaction = db.transaction(STATUS_STORE_NAME, "readwrite");
 
@@ -392,8 +401,10 @@
       }
 
       async function handleVideoMove(card) {
+          const indicator = document.getElementById("moving-indicator");
+
           try {
-              document.getElementById("moving-indicator").classList.remove("hidden");
+              indicator.classList.remove("hidden");
 
               await getSourceHandle(
                   card.dataset.sourceRoot,
