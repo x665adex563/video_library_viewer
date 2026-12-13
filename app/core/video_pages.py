@@ -8,6 +8,7 @@ from app.cover_generator import (
     video_to_cover_path,
 )
 from app.core.paths import (
+    PROJECT_DIR,
     relative_path,
     video_to_html_name,
 )
@@ -68,6 +69,10 @@ def build_video_page_html(
     html = html.replace("__VIDEO_PATH_JSON__", json.dumps(video_path))
     html = html.replace("__SOURCE_ROOT_JSON__", json.dumps(source_root))
     html = html.replace("{{CSS_LINK}}", css_link)
+    html = html.replace(
+        "__PROJECT_PICKER_ID__",
+        json.dumps(PROJECT_DIR.name),
+    )
 
     return html
 

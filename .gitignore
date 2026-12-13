@@ -14,3 +14,5 @@ _last_move_destination.json
 UserData/Output/
 UserData/Settings/
 UserData/Status/
+
+/build/

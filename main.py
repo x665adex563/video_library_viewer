@@ -19,27 +19,35 @@ def register_protocol():
     if os.name != "nt":
         return
 
-    handler = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)),
-        "app",
-        "protocol_handler.py",
-    )
-
-    pyw = shutil.which("pyw.exe")
-
-    if not pyw:
-        pyw = os.path.join(
-            os.path.dirname(sys.executable),
-            "pythonw.exe",
+    if getattr(sys, "frozen", False):
+        command = subprocess.list2cmdline(
+            [
+                sys.executable,
+                "%1",
+            ]
+        )
+    else:
+        handler = os.path.join(
+            os.path.dirname(os.path.abspath(__file__)),
+            "app",
+            "protocol_handler.py",
         )
 
-    command = subprocess.list2cmdline(
-        [
-            pyw,
-            handler,
-            "%1",
-        ]
-    )
+        pyw = shutil.which("pyw.exe")
+
+        if not pyw:
+            pyw = os.path.join(
+                os.path.dirname(sys.executable),
+                "pythonw.exe",
+            )
+
+        command = subprocess.list2cmdline(
+            [
+                pyw,
+                handler,
+                "%1",
+            ]
+        )
 
     protocol_key = winreg.CreateKey(
         winreg.HKEY_CURRENT_USER,
@@ -172,4 +180,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) > 1 and sys.argv[1].startswith("videoviewer://"):
+        from app.protocol_handler import handle_command
+
+        handle_command(sys.argv[1])
+    else:
+        main()

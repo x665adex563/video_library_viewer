@@ -1,8 +1,13 @@
 import os
+import sys
 from pathlib import Path
 from urllib.parse import quote
 
-PROJECT_DIR = Path(__file__).resolve().parents[2]
+if getattr(sys, "frozen", False):
+    PROJECT_DIR = Path(sys.executable).resolve().parent
+else:
+    PROJECT_DIR = Path(__file__).resolve().parents[2]
+
 APP_DIR = PROJECT_DIR / "app"
 
 USER_DATA_DIR = PROJECT_DIR / "UserData"
