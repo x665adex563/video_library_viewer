@@ -107,16 +107,13 @@ async function getProjectRootHandle() {
             });
         }
 
-        if (
-            permission === "granted" &&
-            await isProjectRoot(handle)
-        ) {
+        if (permission === "granted") {
             db.close();
             return handle;
         }
     }
 
-    alert("請選擇專案根目錄：video_library_viewer");
+    alert("請選擇 EXE 或 main.py 所在的資料夾");
 
     handle = await window.showDirectoryPicker({
         id: "video-library-viewer",
@@ -126,7 +123,7 @@ async function getProjectRootHandle() {
 
     if (!(await isProjectRoot(handle))) {
         db.close();
-        throw new Error("選擇的資料夾缺少 main.py、app 或 UserData");
+        throw new Error("請選擇 EXE 或 main.py 所在的資料夾");
     }
 
     const permission = await handle.requestPermission({
@@ -156,10 +153,23 @@ async function getProjectRootHandle() {
 
 async function isProjectRoot(handle) {
     try {
-        await handle.getFileHandle("main.py");
-        await handle.getDirectoryHandle("app");
         await handle.getDirectoryHandle("UserData");
-        return true;
+
+        // 開發版
+        try {
+            await handle.getFileHandle("main.py");
+            await handle.getDirectoryHandle("app");
+            return true;
+        } catch {}
+
+        // EXE 版
+        try {
+            await handle.getFileHandle("VideoLibraryViewer.exe");
+            await handle.getDirectoryHandle("_internal");
+            return true;
+        } catch {}
+
+        return false;
     } catch {
         return false;
     }
@@ -316,9 +326,24 @@ async function getAuthorizedStatusHandle() {
     const rootHandle = await getProjectRootHandle();
 
     const userDataHandle = await rootHandle.getDirectoryHandle("UserData");
-    const statusDir = await userDataHandle.getDirectoryHandle("Status");
+    const statusDir = await userDataHandle.getDirectoryHandle("Status", {
+        create: true,
+    });
 
-    return statusDir.getFileHandle("_cover_edit_status.json");
+    const fileHandle = await statusDir.getFileHandle(
+        "_cover_edit_status.json",
+        { create: true },
+    );
+
+    const file = await fileHandle.getFile();
+
+    if (file.size === 0) {
+        const writable = await fileHandle.createWritable();
+        await writable.write("{}");
+        await writable.close();
+    }
+
+    return fileHandle;
 }
 
 async function readCoverEditStatus(handle) {
