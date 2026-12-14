@@ -96,7 +96,7 @@ async function getProjectRootHandle() {
         request.onerror = () => reject(request.error);
     });
 
-    if (handle?.name === "video_library_viewer") {
+    if (handle && await isProjectRoot(handle)) {
         let permission = await handle.queryPermission({
             mode: "readwrite",
         });
@@ -123,11 +123,6 @@ async function getProjectRootHandle() {
         mode: "readwrite",
         ...(handle ? { startIn: handle } : {}),
     });
-
-    if (handle.name !== "video_library_viewer") {
-        db.close();
-        throw new Error("請選擇正確的專案根目錄：video_library_viewer");
-    }
 
     if (!(await isProjectRoot(handle))) {
         db.close();
@@ -318,27 +313,10 @@ async function getSourceHandle(sourceRoot, videoPath) {
 }
 
 async function getAuthorizedStatusHandle() {
-    let handle = await getStatusHandle();
+    const rootHandle = await getProjectRootHandle();
 
-    let permission = handle
-        ? await handle.queryPermission({ mode: "read" })
-        : "prompt";
-
-    if (permission !== "granted") {
-        handle = await window.showDirectoryPicker({
-            id: "video-library-viewer",
-            mode: "read",
-            ...(handle ? { startIn: handle } : {}),
-        });
-
-        if (handle.name !== "UserData") {
-            throw new Error("請選擇 UserData 資料夾");
-        }
-
-        await saveStatusHandle(handle);
-    }
-
-    const statusDir = await handle.getDirectoryHandle("Status");
+    const userDataHandle = await rootHandle.getDirectoryHandle("UserData");
+    const statusDir = await userDataHandle.getDirectoryHandle("Status");
 
     return statusDir.getFileHandle("_cover_edit_status.json");
 }
