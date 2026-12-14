@@ -1,3 +1,3 @@
 @echo off
 cd /d "%~dp0"
-py "%~dp0protocol_handler.py" "%~1"
+py "%~dp0app\protocol_handler.py" "%~1"

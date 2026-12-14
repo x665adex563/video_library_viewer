@@ -3,17 +3,32 @@ import sys
 import json
 import ctypes
 import shutil
+
+PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, PROJECT_DIR)
+
 import tkinter as tk
 from tkinter import filedialog
 from ctypes import wintypes
 from urllib.parse import urlparse, parse_qs
-from video_viewer import get_all_videos, generate_index_html
+from app.video_viewer import get_all_videos, generate_index_html
+from app.core.library_pages import (
+    update_chapter_html,
+    update_index_and_search_html,
+    update_search_html,
+)
+from app.cover_generator import replace_video_cover, video_to_cover_path
+from app.core.paths import (
+    OUTPUT_DIR,
+    FFMPEG_EXE,
+    LAST_MOVE_DESTINATION_PATH,
+    COVER_EDIT_STATUS_PATH,
+    video_to_html_name,
+    folder_to_html_name,
+)
 
-from cover_generator import replace_video_cover, video_to_cover_path
-from core.paths import video_to_html_name
-
-sys.stdout = open(os.devnull, "w")
-sys.stderr = open(os.devnull, "w")
+sys.stdout = open(os.devnull, "w", encoding="utf-8")
+sys.stderr = open(os.devnull, "w", encoding="utf-8")
 
 
 def move_to_recycle_bin(file_path):
@@ -47,8 +62,7 @@ def move_to_recycle_bin(file_path):
 
 
 def get_last_move_destination(source_root):
-    app_dir = os.path.dirname(os.path.abspath(__file__))
-    settings_path = os.path.join(app_dir, "_last_move_destination.json")
+    settings_path = LAST_MOVE_DESTINATION_PATH
 
     try:
         with open(settings_path, "r", encoding="utf-8") as f:
@@ -73,8 +87,8 @@ def get_last_move_destination(source_root):
 
 
 def save_last_move_destination(source_root, destination):
-    app_dir = os.path.dirname(os.path.abspath(__file__))
-    settings_path = os.path.join(app_dir, "_last_move_destination.json")
+    settings_path = LAST_MOVE_DESTINATION_PATH
+    os.makedirs(os.path.dirname(settings_path), exist_ok=True)
 
     try:
         with open(settings_path, "r", encoding="utf-8") as f:
@@ -137,12 +151,10 @@ def validate_move_destination(source_root, video_path, destination):
 
 
 def rebuild_video_library(source_root):
-    app_dir = os.path.dirname(os.path.abspath(__file__))
     video_folder_name = os.path.basename(os.path.normpath(source_root))
 
     viewer_folder = os.path.join(
-        app_dir,
-        "_preview_image_editor_output",
+        OUTPUT_DIR,
         video_folder_name,
     )
 
@@ -152,12 +164,7 @@ def rebuild_video_library(source_root):
     videos = get_all_videos(source_root)
     total_videos = len(videos)
 
-    ffmpeg_exe = os.path.join(
-        app_dir,
-        "ffmpeg",
-        "bin",
-        "ffmpeg.exe",
-    )
+    ffmpeg_exe = str(FFMPEG_EXE)
 
     generate_index_html(
         source_root,
@@ -185,11 +192,8 @@ def move_video_file(video_path, source_root, destination):
 
     video_folder_name = os.path.basename(os.path.normpath(source_root))
 
-    app_dir = os.path.dirname(os.path.abspath(__file__))
-
     cover_folder = os.path.join(
-        app_dir,
-        "_preview_image_editor_output",
+        OUTPUT_DIR,
         video_folder_name,
         "covers",
     )
@@ -235,25 +239,21 @@ def move_video_and_rebuild(video_path, source_root, destination):
     video_name = os.path.basename(video_path)
     video_folder_name = os.path.basename(os.path.normpath(source_root))
 
-    app_dir = os.path.dirname(os.path.abspath(__file__))
-
     viewer_folder = os.path.join(
-        app_dir,
-        "_preview_image_editor_output",
+        OUTPUT_DIR,
         video_folder_name,
     )
 
     html_folder = os.path.join(viewer_folder, "html")
     cover_folder = os.path.join(viewer_folder, "covers")
+    index_name = f"{video_folder_name}.html"
+    index_file = os.path.join(html_folder, index_name)
 
-    relative_folder = os.path.relpath(
-        os.path.dirname(video_path),
-        source_root,
-    )
+    old_folder = os.path.dirname(video_path)
 
     old_html_path = os.path.join(
         html_folder,
-        relative_folder,
+        os.path.relpath(old_folder, source_root),
         video_to_html_name(video_name),
     )
 
@@ -275,11 +275,74 @@ def move_video_and_rebuild(video_path, source_root, destination):
         source_root,
     )
 
+    def update_folder(folder, all_videos):
+        folder = os.path.abspath(folder)
+        root = os.path.abspath(source_root)
+
+        if os.path.normcase(folder) == os.path.normcase(root):
+            update_index_and_search_html(
+                source_root,
+                all_videos,
+                cover_folder,
+                html_folder,
+                index_name,
+            )
+            return
+
+        parent_folder = os.path.dirname(folder)
+
+        if os.path.normcase(parent_folder) == os.path.normcase(root):
+            parent_html = index_file
+        else:
+            parent_html = os.path.join(
+                html_folder,
+                folder_to_html_name(source_root, parent_folder),
+            )
+
+        update_chapter_html(
+            source_root,
+            folder,
+            parent_html,
+            all_videos,
+            html_folder,
+            cover_folder,
+        )
+
     try:
         if os.path.exists(old_html_path):
             os.remove(old_html_path)
 
-        rebuild_video_library(source_root)
+        all_videos = get_all_videos(source_root)
+
+        folders_to_update = {
+            os.path.normcase(os.path.abspath(old_folder)): old_folder,
+            os.path.normcase(os.path.abspath(destination)): destination,
+        }
+
+        root_key = os.path.normcase(os.path.abspath(source_root))
+
+        if root_key in folders_to_update:
+            update_index_and_search_html(
+                source_root,
+                all_videos,
+                cover_folder,
+                html_folder,
+                index_name,
+            )
+        else:
+            update_search_html(
+                source_root,
+                all_videos,
+                cover_folder,
+                html_folder,
+                index_name,
+            )
+
+        for folder in folders_to_update.values():
+            if os.path.normcase(os.path.abspath(folder)) == root_key:
+                continue
+
+            update_folder(folder, all_videos)
 
     except Exception as error:
         # 嘗試將影片與封面移回原位置
@@ -320,8 +383,7 @@ def handle_command(uri):
         source_root = params["root"][0]
         request_id = params["request_id"][0]
 
-        app_dir = os.path.dirname(os.path.abspath(__file__))
-        status_path = os.path.join(app_dir, "_cover_edit_status.json")
+        status_path = COVER_EDIT_STATUS_PATH
 
         try:
             destination = select_move_destination(source_root)
@@ -360,6 +422,7 @@ def handle_command(uri):
             print(f"影片移動失敗：{error}")
 
         temp_status_path = f"{status_path}.tmp"
+        os.makedirs(os.path.dirname(status_path), exist_ok=True)
 
         with open(temp_status_path, "w", encoding="utf-8") as f:
             json.dump(status, f, ensure_ascii=False)
@@ -391,12 +454,10 @@ def handle_command(uri):
                 # 重新生成影片庫 HTML
                 rebuild_video_library(source_root)
 
-                app_dir = os.path.dirname(os.path.abspath(__file__))
                 video_folder_name = os.path.basename(os.path.normpath(source_root))
 
                 viewer_folder = os.path.join(
-                    app_dir,
-                    "_preview_image_editor_output",
+                    OUTPUT_DIR,
                     video_folder_name,
                 )
 
@@ -445,9 +506,9 @@ def handle_command(uri):
 
                 print(f"影片刪除後重建失敗：{error}")
 
-        app_dir = os.path.dirname(os.path.abspath(__file__))
-        status_path = os.path.join(app_dir, "_cover_edit_status.json")
+        status_path = COVER_EDIT_STATUS_PATH
         temp_status_path = f"{status_path}.tmp"
+        os.makedirs(os.path.dirname(status_path), exist_ok=True)
 
         with open(temp_status_path, "w", encoding="utf-8") as f:
             json.dump(status, f, ensure_ascii=False)
@@ -465,12 +526,10 @@ def handle_command(uri):
     timestamp = float(params["timestamp"][0])
     request_id = params["request_id"][0]
 
-    app_dir = os.path.dirname(os.path.abspath(__file__))
     video_folder_name = os.path.basename(os.path.normpath(source_root))
 
     cover_folder = os.path.join(
-        app_dir,
-        "_preview_image_editor_output",
+        OUTPUT_DIR,
         video_folder_name,
         "covers",
     )
@@ -481,9 +540,9 @@ def handle_command(uri):
         source_root,
     )
 
-    ffmpeg_exe = os.path.join(app_dir, "ffmpeg", "bin", "ffmpeg.exe")
+    ffmpeg_exe = str(FFMPEG_EXE)
 
-    status_path = os.path.join(app_dir, "_cover_edit_status.json")
+    status_path = COVER_EDIT_STATUS_PATH
 
     try:
         replace_video_cover(
@@ -510,6 +569,7 @@ def handle_command(uri):
         print(f"封面替換失敗：{error}")
 
     temp_status_path = f"{status_path}.tmp"
+    os.makedirs(os.path.dirname(status_path), exist_ok=True)
 
     with open(temp_status_path, "w", encoding="utf-8") as f:
         json.dump(status, f, ensure_ascii=False)

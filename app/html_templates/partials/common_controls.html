@@ -41,3 +41,16 @@
     </button>
   </div>
 </div>
+<script>
+  function showToast(message, type = "success", duration = 2500) {
+    const toast = document.getElementById("toast");
+
+    toast.textContent = message;
+    toast.classList.remove("success", "error");
+    toast.classList.add(type, "opacity-100");
+
+    setTimeout(() => {
+      toast.classList.remove("opacity-100", type);
+    }, duration);
+  }
+</script>

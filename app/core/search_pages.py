@@ -2,8 +2,8 @@ import json
 import os
 from pathlib import Path
 
-from cover_generator import video_to_cover_path
-from core.paths import relative_path, video_to_html_name
+from app.cover_generator import video_to_cover_path
+from app.core.paths import relative_path, video_to_html_name
 
 
 def build_index_page_html(folder_name, video_search_data, css_link):

@@ -1,16 +1,97 @@
 import os
+import shutil
+import subprocess
 import sys
+import winreg
 from tkinter import Tk, filedialog, messagebox
-from cover_generator import scan_missing_covers
-from video_viewer import (
+
+from app.cover_generator import scan_missing_covers
+from app.video_viewer import (
     create_progress_window,
     generate_index_html,
     get_all_videos,
     open_index,
 )
+from app.core.paths import OUTPUT_DIR, FFMPEG_EXE
+
+
+def register_protocol():
+    if os.name != "nt":
+        return
+
+    if getattr(sys, "frozen", False):
+        command = subprocess.list2cmdline(
+            [
+                sys.executable,
+                "%1",
+            ]
+        )
+    else:
+        handler = os.path.join(
+            os.path.dirname(os.path.abspath(__file__)),
+            "app",
+            "protocol_handler.py",
+        )
+
+        pyw = shutil.which("pyw.exe")
+
+        if not pyw:
+            pyw = os.path.join(
+                os.path.dirname(sys.executable),
+                "pythonw.exe",
+            )
+
+        command = subprocess.list2cmdline(
+            [
+                pyw,
+                handler,
+                "%1",
+            ]
+        )
+
+    protocol_key = winreg.CreateKey(
+        winreg.HKEY_CURRENT_USER,
+        r"Software\Classes\videoviewer",
+    )
+
+    with protocol_key:
+        winreg.SetValueEx(
+            protocol_key,
+            None,
+            0,
+            winreg.REG_SZ,
+            "URL:Video Viewer Protocol",
+        )
+
+        winreg.SetValueEx(
+            protocol_key,
+            "URL Protocol",
+            0,
+            winreg.REG_SZ,
+            "",
+        )
+
+    command_key = winreg.CreateKey(
+        winreg.HKEY_CURRENT_USER,
+        r"Software\Classes\videoviewer\shell\open\command",
+    )
+
+    with command_key:
+        winreg.SetValueEx(
+            command_key,
+            None,
+            0,
+            winreg.REG_SZ,
+            command,
+        )
 
 
 def main():
+    try:
+        register_protocol()
+    except Exception as error:
+        print(f"[警告] 通訊協定註冊失敗：{error}")
+
     allow_generate_cover = True
     cancel_state = {"requested": False}
     root = Tk()
@@ -21,14 +102,8 @@ def main():
 
     SOURCE_ROOT = folder  # 原始影片根目錄
 
-    if getattr(sys, "frozen", False):
-        APP_DIR = os.path.dirname(os.path.abspath(sys.executable))
-    else:
-        APP_DIR = os.path.dirname(os.path.abspath(__file__))
+    ffmpeg_exe = str(FFMPEG_EXE)
 
-    ffmpeg_exe = os.path.join(APP_DIR, "ffmpeg", "bin", "ffmpeg.exe")
-
-    OUTPUT_DIR = os.path.join(APP_DIR, "_preview_image_editor_output")
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
     video_folder_name = os.path.basename(folder)
@@ -105,4 +180,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) > 1 and sys.argv[1].startswith("videoviewer://"):
+        from app.protocol_handler import handle_command
+
+        handle_command(sys.argv[1])
+    else:
+        main()

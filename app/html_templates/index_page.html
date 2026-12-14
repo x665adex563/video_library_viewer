@@ -17,6 +17,13 @@
 
 <body class="bg-black text-white font-sans">
 
+<div
+    id="moving-indicator"
+    class="hidden fixed top-5 left-1/2 z-[20000] px-5 py-[10px] rounded-lg bg-[#222] text-white text-base -translate-x-1/2"
+>
+    移動中...
+</div>
+
 {{COMMON_CONTROLS}}
 
 <h1
@@ -73,7 +80,100 @@ let selectedVideoPath = null;
 
 const STATUS_DB_NAME = "video-viewer";
 const STATUS_STORE_NAME = "settings";
-const STATUS_HANDLE_KEY = "cover-edit-directory";
+const STATUS_HANDLE_KEY = "user-data-directory";
+const PROJECT_ROOT_HANDLE_KEY = "project-root-directory";
+
+async function getProjectRootHandle() {
+    const db = await openStatusDB();
+
+    let handle = await new Promise((resolve, reject) => {
+        const transaction = db.transaction(STATUS_STORE_NAME, "readonly");
+        const request = transaction
+            .objectStore(STATUS_STORE_NAME)
+            .get(PROJECT_ROOT_HANDLE_KEY);
+
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+
+    if (handle && await isProjectRoot(handle)) {
+        let permission = await handle.queryPermission({
+            mode: "readwrite",
+        });
+
+        if (permission !== "granted") {
+            permission = await handle.requestPermission({
+                mode: "readwrite",
+            });
+        }
+
+        if (permission === "granted") {
+            db.close();
+            return handle;
+        }
+    }
+
+    alert("請選擇 EXE 或 main.py 所在的資料夾");
+
+    handle = await window.showDirectoryPicker({
+        id: "video-library-viewer",
+        mode: "readwrite",
+        ...(handle ? { startIn: handle } : {}),
+    });
+
+    if (!(await isProjectRoot(handle))) {
+        db.close();
+        throw new Error("請選擇 EXE 或 main.py 所在的資料夾");
+    }
+
+    const permission = await handle.requestPermission({
+        mode: "readwrite",
+    });
+
+    if (permission !== "granted") {
+        db.close();
+        throw new Error("無法取得專案根目錄的讀寫權限");
+    }
+
+    await new Promise((resolve, reject) => {
+        const transaction = db.transaction(STATUS_STORE_NAME, "readwrite");
+
+        transaction.objectStore(STATUS_STORE_NAME).put(
+            handle,
+            PROJECT_ROOT_HANDLE_KEY,
+        );
+
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error);
+    });
+
+    db.close();
+    return handle;
+}
+
+async function isProjectRoot(handle) {
+    try {
+        await handle.getDirectoryHandle("UserData");
+
+        // 開發版
+        try {
+            await handle.getFileHandle("main.py");
+            await handle.getDirectoryHandle("app");
+            return true;
+        } catch {}
+
+        // EXE 版
+        try {
+            await handle.getFileHandle("VideoLibraryViewer.exe");
+            await handle.getDirectoryHandle("_internal");
+            return true;
+        } catch {}
+
+        return false;
+    } catch {
+        return false;
+    }
+}
 
 function openStatusDB() {
     return new Promise((resolve, reject) => {
@@ -117,28 +217,133 @@ async function getStatusHandle() {
     });
 }
 
-async function getAuthorizedStatusHandle() {
-    let handle = await getStatusHandle();
 
-    let permission = handle
-        ? await handle.queryPermission({ mode: "read" })
-        : "prompt";
+const sourceHandles = new Map();
 
-    if (permission !== "granted") {
-        handle = await window.showDirectoryPicker({
-            id: "video-library-viewer",
-            mode: "read",
-            ...(handle ? { startIn: handle } : {}),
-        });
+async function isExpectedVideo(handle, sourceRoot, videoPath) {
+    const normalize = (path) => path.replace(/[\\/]+/g, "/").toLowerCase();
 
-        if (handle.name !== "video_library_viewer") {
-            throw new Error("請選擇 video_library_viewer 專案根目錄");
+    const root = normalize(sourceRoot).replace(/\/$/, "");
+    const video = normalize(videoPath);
+
+    if (!video.startsWith(`${root}/`)) return false;
+
+    const relativePath = video.slice(root.length + 1);
+    const parts = relativePath.split("/");
+
+    try {
+        let directory = handle;
+
+        for (const part of parts.slice(0, -1)) {
+            directory = await directory.getDirectoryHandle(part);
         }
 
-        await saveStatusHandle(handle);
+        await directory.getFileHandle(parts.at(-1));
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+async function getSourceHandle(sourceRoot, videoPath) {
+    const expectedName = sourceRoot
+        .replace(/[\\/]+$/, "")
+        .split(/[\\/]/)
+        .pop();
+
+    if (sourceHandles.has(sourceRoot)) {
+        const handle = sourceHandles.get(sourceRoot);
+        const permission = await handle.queryPermission({
+            mode: "readwrite",
+        });
+
+        if (
+            permission === "granted" &&
+            await isExpectedVideo(handle, sourceRoot, videoPath)
+        ) {
+            return handle;
+        }
     }
 
-    return handle.getFileHandle("_cover_edit_status.json");
+    const db = await openStatusDB();
+
+    const savedHandle = await new Promise((resolve, reject) => {
+        const transaction = db.transaction(STATUS_STORE_NAME, "readonly");
+        const request = transaction
+            .objectStore(STATUS_STORE_NAME)
+            .get(sourceRoot);
+
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+
+    if (savedHandle?.name === expectedName) {
+        const permission = await savedHandle.queryPermission({
+            mode: "readwrite",
+        });
+
+        if (
+            permission === "granted" &&
+            await isExpectedVideo(savedHandle, sourceRoot, videoPath)
+        ) {
+            sourceHandles.set(sourceRoot, savedHandle);
+            db.close();
+            return savedHandle;
+        }
+    }
+
+    const handle = await window.showDirectoryPicker({
+        id: "video-library-source",
+        mode: "readwrite",
+        ...(savedHandle ? { startIn: savedHandle } : {}),
+    });
+
+    if (handle.name !== expectedName) {
+        db.close();
+        throw new Error(`請選擇影片庫資料夾：${expectedName}`);
+    }
+
+    if (!(await isExpectedVideo(handle, sourceRoot, videoPath))) {
+        db.close();
+        throw new Error(`請選擇正確的影片庫資料夾：${expectedName}`);
+    }
+
+    await new Promise((resolve, reject) => {
+        const transaction = db.transaction(STATUS_STORE_NAME, "readwrite");
+        transaction.objectStore(STATUS_STORE_NAME).put(handle, sourceRoot);
+
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error);
+    });
+
+    db.close();
+    sourceHandles.set(sourceRoot, handle);
+
+    return handle;
+}
+
+async function getAuthorizedStatusHandle() {
+    const rootHandle = await getProjectRootHandle();
+
+    const userDataHandle = await rootHandle.getDirectoryHandle("UserData");
+    const statusDir = await userDataHandle.getDirectoryHandle("Status", {
+        create: true,
+    });
+
+    const fileHandle = await statusDir.getFileHandle(
+        "_cover_edit_status.json",
+        { create: true },
+    );
+
+    const file = await fileHandle.getFile();
+
+    if (file.size === 0) {
+        const writable = await fileHandle.createWritable();
+        await writable.write("{}");
+        await writable.close();
+    }
+
+    return fileHandle;
 }
 
 async function readCoverEditStatus(handle) {
@@ -203,7 +408,17 @@ async function waitForVideoMove(requestId, handle) {
 }
 
 async function handleVideoMove(card) {
+    const indicator = document.getElementById("moving-indicator");
+
     try {
+        indicator.classList.remove("hidden");
+
+        await getSourceHandle(
+            card.dataset.sourceRoot,
+            card.dataset.videoPath,
+        );
+        await getProjectRootHandle();
+
         const handle = await getAuthorizedStatusHandle();
         const requestId = crypto.randomUUID();
 
@@ -226,12 +441,8 @@ async function handleVideoMove(card) {
             window.location.reload();
         }
 
-    } catch (error) {
-        if (error.name === "AbortError") {
-            return;
-        }
-
-        showToast(error.message, "error");
+    } finally {
+        indicator.classList.add("hidden");
     }
 }
 
@@ -328,7 +539,11 @@ document.addEventListener("click", (event) => {
 
         const card = moveButton.closest(".video-card");
 
-        handleVideoMove(card);
+        handleVideoMove(card).catch((error) => {
+            if (error.name !== "AbortError") {
+                showToast(error.message, "error");
+            }
+        });
         return;
     }
 

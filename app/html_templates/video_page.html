@@ -157,7 +157,7 @@
 
       const STATUS_DB_NAME = "video-viewer";
       const STATUS_STORE_NAME = "settings";
-      const STATUS_HANDLE_KEY = "cover-edit-directory";
+      const PROJECT_ROOT_HANDLE_KEY = "project-root-directory";
 
       function openStatusDB() {
         return new Promise((resolve, reject) => {
@@ -172,61 +172,117 @@
         });
       }
 
-      async function saveStatusHandle(handle) {
+      async function getProjectRootHandle() {
         const db = await openStatusDB();
 
-        return new Promise((resolve, reject) => {
-          const transaction = db.transaction(STATUS_STORE_NAME, "readwrite");
-
-          transaction
-            .objectStore(STATUS_STORE_NAME)
-            .put(handle, STATUS_HANDLE_KEY);
-
-          transaction.oncomplete = () => resolve();
-          transaction.onerror = () => reject(transaction.error);
-        });
-      }
-
-      async function getStatusHandle() {
-        const db = await openStatusDB();
-
-        return new Promise((resolve, reject) => {
+        let handle = await new Promise((resolve, reject) => {
           const transaction = db.transaction(STATUS_STORE_NAME, "readonly");
           const request = transaction
             .objectStore(STATUS_STORE_NAME)
-            .get(STATUS_HANDLE_KEY);
+            .get(PROJECT_ROOT_HANDLE_KEY);
 
           request.onsuccess = () => resolve(request.result);
           request.onerror = () => reject(request.error);
         });
-      }
 
-      async function getAuthorizedStatusHandle() {
-        let handle = await getStatusHandle();
-
-        let permission = handle
-          ? await handle.queryPermission({ mode: "read" })
-          : "prompt";
-
-        if (permission !== "granted") {
-          handle = await window.showDirectoryPicker({
-            id: "video-library-viewer",
-            mode: "read",
-            ...(handle ? { startIn: handle } : {}),
+        if (handle && (await isProjectRoot(handle))) {
+          let permission = await handle.queryPermission({
+            mode: "readwrite",
           });
 
-          if (handle.name !== "video_library_viewer") {
-            throw new Error("請選擇 video_library_viewer 專案根目錄");
+          if (permission !== "granted") {
+            permission = await handle.requestPermission({
+              mode: "readwrite",
+            });
           }
 
-          await saveStatusHandle(handle);
+          if (permission === "granted") {
+            db.close();
+            return handle;
+          }
         }
 
-        const statusHandle = await handle.getFileHandle(
+        alert("請選擇專案根目錄");
+
+        handle = await window.showDirectoryPicker({
+          id: __PROJECT_PICKER_ID__,
+          mode: "readwrite",
+          ...(handle ? { startIn: handle } : {}),
+        });
+
+        if (!(await isProjectRoot(handle))) {
+          db.close();
+          throw new Error("選擇的資料夾不是有效的專案根目錄，請重新選擇。");
+        }
+
+        const permission = await handle.requestPermission({
+          mode: "readwrite",
+        });
+
+        if (permission !== "granted") {
+          db.close();
+          throw new Error("無法取得專案根目錄的讀寫權限，請重新選擇。");
+        }
+
+        await new Promise((resolve, reject) => {
+          const transaction = db.transaction(STATUS_STORE_NAME, "readwrite");
+
+          transaction
+            .objectStore(STATUS_STORE_NAME)
+            .put(handle, PROJECT_ROOT_HANDLE_KEY);
+
+          transaction.oncomplete = resolve;
+          transaction.onerror = () => reject(transaction.error);
+        });
+
+        db.close();
+        return handle;
+      }
+
+      async function isProjectRoot(handle) {
+        try {
+          await handle.getDirectoryHandle("UserData");
+
+          // 開發環境
+          try {
+            await handle.getFileHandle("main.py");
+            await handle.getDirectoryHandle("app");
+            return true;
+          } catch {}
+
+          // 打包環境
+          try {
+            await handle.getDirectoryHandle("_internal");
+            return true;
+          } catch {}
+
+          return false;
+        } catch {
+          return false;
+        }
+      }
+
+      async function getAuthorizedStatusHandle(rootHandle) {
+        const userDataHandle = await rootHandle.getDirectoryHandle("UserData");
+
+        const statusDir = await userDataHandle.getDirectoryHandle("Status", {
+          create: true,
+        });
+
+        const fileHandle = await statusDir.getFileHandle(
           "_cover_edit_status.json",
+          { create: true },
         );
 
-        return statusHandle;
+        const file = await fileHandle.getFile();
+
+        if (file.size === 0) {
+          const writable = await fileHandle.createWritable();
+          await writable.write("{}");
+          await writable.close();
+        }
+
+        return fileHandle;
       }
 
       async function readCoverEditStatus(handle) {
@@ -598,7 +654,9 @@
             if (!video.paused) return;
 
             try {
-              const handle = await getAuthorizedStatusHandle();
+              const rootHandle = await getProjectRootHandle();
+
+              const handle = await getAuthorizedStatusHandle(rootHandle);
               const requestId = crypto.randomUUID();
 
               const params = new URLSearchParams({
