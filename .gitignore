@@ -5,14 +5,14 @@ node_modules/
 # Python cache
 __pycache__/
 
+# PyInstaller
+/build/
+/dist/
+
+# User data
+UserData/
+
 # Runtime state
 _cover_edit_status.json
 _cover_edit_status.json.tmp
 _last_move_destination.json
-
-# User data
-UserData/Output/
-UserData/Settings/
-UserData/Status/
-
-/build/
