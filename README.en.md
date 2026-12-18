@@ -2,7 +2,19 @@
 
 [繁體中文](README.md) | [English](README.en.md)
 
-![Video Library Viewer Demo](docs/demo.gif)
+## Demo
+
+### Demo 1 - Library & Playback
+
+![Library & Playback](docs/demo1.gif)
+
+### Demo 2 - Video Management
+
+![Video Management](docs/demo2.gif)
+
+## Full Demo
+
+[Watch the full demo on YouTube](https://www.youtube.com/watch?v=wW7-cx226JA)
 
 ## Requirements
 
@@ -29,3 +41,4 @@ Run `VideoLibraryViewer.exe` and select a video folder to create your library.
 - Bookmark frequently used folders for quick access next time.
 - Customize video covers.
 - Move videos to keep your library organized.
+- Search for videos in your library.
